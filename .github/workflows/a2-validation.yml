@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: loganos-a2-exact-zip-validation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   EXPECTED_SHA256: f76e1f983fabc9e4a0fdc248384f2afb78b84787f1b9f121bc93b0d87973a83e
