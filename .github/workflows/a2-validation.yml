@@ -48,7 +48,7 @@ jobs:
         id: prepare
         shell: bash
         env:
-          SOURCE_ZIP_INPUT: ${{ inputs.source_zip || env.DEFAULT_SOURCE_ZIP }}
+          SOURCE_ZIP_INPUT: ${{ github.event.inputs.source_zip || 'LoganOS_4.22.3_A2_KAYNAK.zip' }}
         run: |
           set -euo pipefail
           SOURCE_ZIP="$SOURCE_ZIP_INPUT"
@@ -128,7 +128,7 @@ jobs:
         id: prepare
         shell: bash
         env:
-          SOURCE_ZIP_INPUT: ${{ inputs.source_zip || env.DEFAULT_SOURCE_ZIP }}
+          SOURCE_ZIP_INPUT: ${{ github.event.inputs.source_zip || 'LoganOS_4.22.3_A2_KAYNAK.zip' }}
         run: |
           set -euo pipefail
           test -f "$SOURCE_ZIP_INPUT"
