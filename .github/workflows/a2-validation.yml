@@ -104,7 +104,9 @@ jobs:
   instrumentation:
     name: API ${{ matrix.api-level }} instrumentation + process recovery
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 90
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
       fail-fast: false
       matrix:
