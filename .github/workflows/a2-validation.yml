@@ -106,6 +106,7 @@ jobs:
       ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         api-level: [26, 35]
     steps:
@@ -144,10 +145,30 @@ jobs:
           echo "gradle_root=$GRADLE_ROOT" >> "$GITHUB_OUTPUT"
           echo "Validated source SHA-256: $ACTUAL_SHA"
 
-      - name: Generate checksum-pinned Gradle 8.9 Wrapper
-        working-directory: ${{ steps.prepare.outputs.gradle_root }}
+      - name: Prepare connected test report validator
+        shell: bash
         run: |
-          gradle --no-daemon wrapper --gradle-version 8.9 --distribution-type bin --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
+          cat > "$RUNNER_TEMP/verify-connected-reports.py" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
+          if not files:
+              print("FAIL: no connected Android test XML reports were produced")
+              sys.exit(2)
+          total = failures = errors = skipped = 0
+          for path in files:
+              root = ET.parse(path).getroot()
+              suites = list(root) if root.tag == "testsuites" else [root]
+              for suite in suites:
+                  total += int(suite.attrib.get("tests", 0))
+                  failures += int(suite.attrib.get("failures", 0))
+                  errors += int(suite.attrib.get("errors", 0))
+                  skipped += int(suite.attrib.get("skipped", 0))
+              print(f"REPORT {path}")
+          print(f"CONNECTED_TEST_TOTAL={total} FAILURES={failures} ERRORS={errors} SKIPPED={skipped}")
+          if total < 1 or failures or errors:
+              print("FAIL: connected instrumentation results are empty or contain failures")
+              sys.exit(3)
+          PY
 
       - name: Run connected instrumentation tests and verify non-empty results
         uses: reactivecircus/android-emulator-runner@v2
@@ -158,40 +179,16 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2
           script: |
             set -euo pipefail
             cd "${{ steps.prepare.outputs.gradle_root }}"
             adb wait-for-device
             adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
             adb shell getprop ro.build.version.sdk | tee "$GITHUB_WORKSPACE/device-api-${{ matrix.api-level }}.txt"
-            ./gradlew --no-daemon --stacktrace --info :app:connectedDebugAndroidTest 2>&1 | tee "$GITHUB_WORKSPACE/instrumentation-api-${{ matrix.api-level }}.log"
+            gradle --no-daemon --stacktrace --info -p "${{ steps.prepare.outputs.gradle_root }}" :app:connectedDebugAndroidTest 2>&1 | tee "$GITHUB_WORKSPACE/instrumentation-api-${{ matrix.api-level }}.log"
             adb shell pm list instrumentation | tee "$GITHUB_WORKSPACE/instrumentation-packages-api-${{ matrix.api-level }}.txt"
-            python3 - <<'PY'
-            import glob, os, sys, xml.etree.ElementTree as ET
-            files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
-            if not files:
-                print("FAIL: no connected Android test XML reports were produced")
-                sys.exit(2)
-            total = failures = errors = skipped = 0
-            for path in files:
-                root = ET.parse(path).getroot()
-                if root.tag == "testsuites":
-                    suites = list(root)
-                else:
-                    suites = [root]
-                for suite in suites:
-                    total += int(suite.attrib.get("tests", 0))
-                    failures += int(suite.attrib.get("failures", 0))
-                    errors += int(suite.attrib.get("errors", 0))
-                    skipped += int(suite.attrib.get("skipped", 0))
-                print(f"REPORT {path}")
-            print(f"CONNECTED_TEST_TOTAL={total} FAILURES={failures} ERRORS={errors} SKIPPED={skipped}")
-            if total < 1 or failures or errors:
-                print("FAIL: connected instrumentation results are empty or contain failures")
-                sys.exit(3)
-            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-                f.write(f"## API ${{ matrix.api-level }} connected tests\n- Tests: {total}\n- Failures: {failures}\n- Errors: {errors}\n- Skipped: {skipped}\n")
-            PY
+            python3 "$RUNNER_TEMP/verify-connected-reports.py"
 
       - name: Upload API ${{ matrix.api-level }} instrumentation evidence
         if: always()
