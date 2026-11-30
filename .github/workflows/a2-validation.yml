@@ -5,6 +5,7 @@ on:
     paths:
       - "LoganOS_4.22.3_A2_KAYNAK.zip"
       - ".github/workflows/a2-validation.yml"
+      - ".github/scripts/**"
   workflow_dispatch:
     inputs:
       source_zip:
@@ -68,28 +69,42 @@ jobs:
           echo "gradle_root=$GRADLE_ROOT" >> "$GITHUB_OUTPUT"
           {
             echo "## Exact source identity"
-            echo "- ZIP: `$SOURCE_ZIP_INPUT`"
-            echo "- SHA-256: `$ACTUAL_SHA`"
-            echo "- Version: `$VERSION_NAME` (`$VERSION_CODE`)"
-            echo "- Gradle root: `$GRADLE_ROOT`"
+            printf '%s\n' "- ZIP: `$SOURCE_ZIP_INPUT`"
+            printf '%s\n' "- SHA-256: `$ACTUAL_SHA`"
+            printf '%s\n' "- Version: `$VERSION_NAME` (`$VERSION_CODE`)"
+            printf '%s\n' "- Gradle root: `$GRADLE_ROOT`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Generate checksum-pinned Gradle 8.9 Wrapper
+        shell: bash
         working-directory: ${{ steps.prepare.outputs.gradle_root }}
         run: |
+          set -euo pipefail
           gradle --no-daemon wrapper --gradle-version 8.9 --distribution-type bin --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
+          test -f ./gradlew
+          test -x ./gradlew
+          test -f ./gradle/wrapper/gradle-wrapper.jar
+          test -f ./gradle/wrapper/gradle-wrapper.properties
+          ls -l ./gradlew
 
       - name: Run JVM unit tests and assemble debug APK
+        shell: bash
         working-directory: ${{ steps.prepare.outputs.gradle_root }}
         run: |
           set -o pipefail
           ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee "$GITHUB_WORKSPACE/gradle-validation.log"
 
+      - name: Summarize JVM unit-test XML (zero tests must fail)
+        shell: bash
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/validate_connected_reports.py" \
+            "${{ steps.prepare.outputs.gradle_root }}/app/build/test-results/testDebugUnitTest" --label "JVM unit tests"
+
       - name: Upload JVM reports, log and APK
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: loganos-a2-jvm-build-${{ github.run_id }}
+          name: loganos-a2-jvm-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             gradle-validation.log
             ${{ steps.prepare.outputs.gradle_root }}/app/build/reports/tests/testDebugUnitTest/
@@ -133,6 +148,8 @@ jobs:
           set -euo pipefail
           test -f "$SOURCE_ZIP_INPUT"
           ACTUAL_SHA="$(sha256sum "$SOURCE_ZIP_INPUT" | awk '{print $1}')"
+          echo "Expected SHA-256: $EXPECTED_SHA256"
+          echo "Actual SHA-256:   $ACTUAL_SHA"
           test "$ACTUAL_SHA" = "$EXPECTED_SHA256"
           SOURCE_DIR="$RUNNER_TEMP/loganos-4.22.3"
           mkdir -p "$SOURCE_DIR"
@@ -145,38 +162,32 @@ jobs:
           echo "gradle_root=$GRADLE_ROOT" >> "$GITHUB_OUTPUT"
           echo "Validated source SHA-256: $ACTUAL_SHA"
 
-      - name: Prepare connected test report validator
-        shell: bash
-        run: |
-          cat > "$RUNNER_TEMP/verify-connected-reports.py" <<'PY'
-          import glob, sys, xml.etree.ElementTree as ET
-          files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
-          if not files:
-              print("FAIL: no connected Android test XML reports were produced")
-              sys.exit(2)
-          total = failures = errors = skipped = 0
-          for path in files:
-              root = ET.parse(path).getroot()
-              suites = list(root) if root.tag == "testsuites" else [root]
-              for suite in suites:
-                  total += int(suite.attrib.get("tests", 0))
-                  failures += int(suite.attrib.get("failures", 0))
-                  errors += int(suite.attrib.get("errors", 0))
-                  skipped += int(suite.attrib.get("skipped", 0))
-              print(f"REPORT {path}")
-          print(f"CONNECTED_TEST_TOTAL={total} FAILURES={failures} ERRORS={errors} SKIPPED={skipped}")
-          if total < 1 or failures or errors:
-              print("FAIL: connected instrumentation results are empty or contain failures")
-              sys.exit(3)
-          PY
-
       - name: Generate checksum-pinned Gradle 8.9 Wrapper
+        shell: bash
         working-directory: ${{ steps.prepare.outputs.gradle_root }}
         run: |
+          set -euo pipefail
           gradle --no-daemon wrapper --gradle-version 8.9 --distribution-type bin --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
+          test -f ./gradlew
+          test -x ./gradlew
+          test -f ./gradle/wrapper/gradle-wrapper.jar
+          test -f ./gradle/wrapper/gradle-wrapper.properties
+          ls -l ./gradlew
+          echo "wrapper path: $(pwd)/gradlew"
+
+      - name: Initialize API ${{ matrix.api-level }} evidence directory
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/ci-evidence/api-${{ matrix.api-level }}"
+          printf 'API_LEVEL=%s\nRUN_ID=%s\nRUN_ATTEMPT=%s\n' \
+            "${{ matrix.api-level }}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
+            > "$GITHUB_WORKSPACE/ci-evidence/api-${{ matrix.api-level }}/runner-steps.txt"
 
       - name: Run connected instrumentation tests and verify non-empty results
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          GRADLE_ROOT: ${{ steps.prepare.outputs.gradle_root }}
+          API_LEVEL: ${{ matrix.api-level }}
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
@@ -185,46 +196,15 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -memory 4096 -cores 2
-          script: |
-            set -uo pipefail
-            API_LEVEL="${{ matrix.api-level }}"
-            cd "${{ steps.prepare.outputs.gradle_root }}"
-            adb wait-for-device
-            adb shell 'while [ "$(getprop sys.boot_completed | tr -d "\r")" != "1" ]; do sleep 2; done'
-            adb shell 'until pm path android >/dev/null 2>&1; do sleep 2; done'
-            adb shell getprop ro.build.version.sdk | tee "$GITHUB_WORKSPACE/device-api-$API_LEVEL.txt"
-            adb logcat -c
-            adb logcat -v threadtime > "$GITHUB_WORKSPACE/logcat-api-$API_LEVEL.txt" 2>&1 &
-            LOGCAT_PID=$!
-            set +e
-            ./gradlew --no-daemon --stacktrace --info :app:connectedDebugAndroidTest 2>&1 | tee "$GITHUB_WORKSPACE/instrumentation-api-$API_LEVEL.log"
-            GRADLE_STATUS=${PIPESTATUS[0]}
-            set -e
-            kill "$LOGCAT_PID" 2>/dev/null || true
-            wait "$LOGCAT_PID" 2>/dev/null || true
-            adb shell dumpsys dropbox --print > "$GITHUB_WORKSPACE/dropbox-api-$API_LEVEL.txt" 2>&1 || true
-            adb shell dumpsys meminfo > "$GITHUB_WORKSPACE/meminfo-api-$API_LEVEL.txt" 2>&1 || true
-            adb shell pm list instrumentation | tee "$GITHUB_WORKSPACE/instrumentation-packages-api-$API_LEVEL.txt" || true
-            if [ "$GRADLE_STATUS" -ne 0 ]; then
-              echo "Gradle instrumentation failed with exit code $GRADLE_STATUS"
-              grep -E "FATAL EXCEPTION|AndroidRuntime|Process crashed|lowmemorykiller|PackageManager|dex2oat|DEBUG|ShellCommandUnresponsiveException" "$GITHUB_WORKSPACE/logcat-api-$API_LEVEL.txt" | tail -n 120 || true
-              exit "$GRADLE_STATUS"
-            fi
-            python3 "$RUNNER_TEMP/verify-connected-reports.py"
+          # This action splits the script by lines and executes each line using sh -c.
+          # Keep exactly one line here and delegate all work to one Bash process.
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/run_connected_tests.sh"
 
       - name: Upload API ${{ matrix.api-level }} instrumentation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: loganos-a2-api-${{ matrix.api-level }}-reports-${{ github.run_id }}
-          path: |
-            instrumentation-api-${{ matrix.api-level }}.log
-            instrumentation-packages-api-${{ matrix.api-level }}.txt
-            device-api-${{ matrix.api-level }}.txt
-            logcat-api-${{ matrix.api-level }}.txt
-            dropbox-api-${{ matrix.api-level }}.txt
-            meminfo-api-${{ matrix.api-level }}.txt
-            ${{ steps.prepare.outputs.gradle_root }}/app/build/reports/androidTests/connected/
-            ${{ steps.prepare.outputs.gradle_root }}/app/build/outputs/androidTest-results/connected/
-          if-no-files-found: warn
+          name: loganos-a2-api-${{ matrix.api-level }}-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ github.workspace }}/ci-evidence/api-${{ matrix.api-level }}/
+          if-no-files-found: error
           retention-days: 14
