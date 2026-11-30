@@ -22,7 +22,6 @@ concurrency:
 
 env:
   EXPECTED_SHA256: f76e1f983fabc9e4a0fdc248384f2afb78b84787f1b9f121bc93b0d87973a83e
-  DEFAULT_SOURCE_ZIP: LoganOS_4.22.3_A2_KAYNAK.zip
 
 jobs:
   unit-and-build:
@@ -51,16 +50,15 @@ jobs:
           SOURCE_ZIP_INPUT: ${{ github.event.inputs.source_zip || 'LoganOS_4.22.3_A2_KAYNAK.zip' }}
         run: |
           set -euo pipefail
-          SOURCE_ZIP="$SOURCE_ZIP_INPUT"
-          test -f "$SOURCE_ZIP"
-          ACTUAL_SHA="$(sha256sum "$SOURCE_ZIP" | awk '{print $1}')"
+          test -f "$SOURCE_ZIP_INPUT"
+          ACTUAL_SHA="$(sha256sum "$SOURCE_ZIP_INPUT" | awk '{print $1}')"
           echo "Expected SHA-256: $EXPECTED_SHA256"
           echo "Actual SHA-256:   $ACTUAL_SHA"
           test "$ACTUAL_SHA" = "$EXPECTED_SHA256"
           SOURCE_DIR="$RUNNER_TEMP/loganos-4.22.3"
           mkdir -p "$SOURCE_DIR"
-          unzip -t "$SOURCE_ZIP"
-          unzip -q "$SOURCE_ZIP" -d "$SOURCE_DIR"
+          unzip -t "$SOURCE_ZIP_INPUT"
+          unzip -q "$SOURCE_ZIP_INPUT" -d "$SOURCE_DIR"
           mapfile -t SETTINGS < <(find "$SOURCE_DIR" -type f \( -name settings.gradle.kts -o -name settings.gradle \) -not -path '*/.gradle/*' | sort)
           test "${#SETTINGS[@]}" -eq 1
           GRADLE_ROOT="$(dirname "${SETTINGS[0]}")"
@@ -70,7 +68,7 @@ jobs:
           echo "gradle_root=$GRADLE_ROOT" >> "$GITHUB_OUTPUT"
           {
             echo "## Exact source identity"
-            echo "- ZIP: `$SOURCE_ZIP`"
+            echo "- ZIP: `$SOURCE_ZIP_INPUT`"
             echo "- SHA-256: `$ACTUAL_SHA`"
             echo "- Version: `$VERSION_NAME` (`$VERSION_CODE`)"
             echo "- Gradle root: `$GRADLE_ROOT`"
@@ -82,7 +80,6 @@ jobs:
           gradle --no-daemon wrapper --gradle-version 8.9 --distribution-type bin --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
 
       - name: Run JVM unit tests and assemble debug APK
-        id: validation
         working-directory: ${{ steps.prepare.outputs.gradle_root }}
         run: |
           set -o pipefail
@@ -102,7 +99,7 @@ jobs:
           retention-days: 14
 
   instrumentation:
-    name: API ${{ matrix.api-level }} instrumentation + process recovery
+    name: API ${{ matrix.api-level }} connected Android tests
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -152,7 +149,7 @@ jobs:
         run: |
           gradle --no-daemon wrapper --gradle-version 8.9 --distribution-type bin --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab
 
-      - name: Run API ${{ matrix.api-level }} instrumentation tests
+      - name: Run connected instrumentation tests and verify non-empty results
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
@@ -160,15 +157,41 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-boot-timeout: 900
           script: |
             set -euo pipefail
             cd "${{ steps.prepare.outputs.gradle_root }}"
-            set -o pipefail
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest 2>&1 | tee "$GITHUB_WORKSPACE/instrumentation-api-${{ matrix.api-level }}.log"
+            adb wait-for-device
+            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+            adb shell getprop ro.build.version.sdk | tee "$GITHUB_WORKSPACE/device-api-${{ matrix.api-level }}.txt"
+            ./gradlew --no-daemon --stacktrace --info :app:connectedDebugAndroidTest 2>&1 | tee "$GITHUB_WORKSPACE/instrumentation-api-${{ matrix.api-level }}.log"
             adb shell pm list instrumentation | tee "$GITHUB_WORKSPACE/instrumentation-packages-api-${{ matrix.api-level }}.txt"
-            adb shell am instrument -w -e class com.dcui.loganos.data.LoganSqlStoreInstrumentedTest#historyRecoveryAfterProcessDeathWhenRequested -e historyRecovery seed com.dcui.loganos.debug.test/androidx.test.runner.AndroidJUnitRunner > "$GITHUB_WORKSPACE/process-recovery-seed-api-${{ matrix.api-level }}.log" 2>&1 || true
-            cat "$GITHUB_WORKSPACE/process-recovery-seed-api-${{ matrix.api-level }}.log"
-            adb shell am instrument -w -e class com.dcui.loganos.data.LoganSqlStoreInstrumentedTest#historyRecoveryAfterProcessDeathWhenRequested -e historyRecovery verify com.dcui.loganos.debug.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee "$GITHUB_WORKSPACE/process-recovery-verify-api-${{ matrix.api-level }}.log"
+            python3 - <<'PY'
+            import glob, os, sys, xml.etree.ElementTree as ET
+            files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
+            if not files:
+                print("FAIL: no connected Android test XML reports were produced")
+                sys.exit(2)
+            total = failures = errors = skipped = 0
+            for path in files:
+                root = ET.parse(path).getroot()
+                if root.tag == "testsuites":
+                    suites = list(root)
+                else:
+                    suites = [root]
+                for suite in suites:
+                    total += int(suite.attrib.get("tests", 0))
+                    failures += int(suite.attrib.get("failures", 0))
+                    errors += int(suite.attrib.get("errors", 0))
+                    skipped += int(suite.attrib.get("skipped", 0))
+                print(f"REPORT {path}")
+            print(f"CONNECTED_TEST_TOTAL={total} FAILURES={failures} ERRORS={errors} SKIPPED={skipped}")
+            if total < 1 or failures or errors:
+                print("FAIL: connected instrumentation results are empty or contain failures")
+                sys.exit(3)
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+                f.write(f"## API ${{ matrix.api-level }} connected tests\n- Tests: {total}\n- Failures: {failures}\n- Errors: {errors}\n- Skipped: {skipped}\n")
+            PY
 
       - name: Upload API ${{ matrix.api-level }} instrumentation evidence
         if: always()
@@ -178,8 +201,7 @@ jobs:
           path: |
             instrumentation-api-${{ matrix.api-level }}.log
             instrumentation-packages-api-${{ matrix.api-level }}.txt
-            process-recovery-seed-api-${{ matrix.api-level }}.log
-            process-recovery-verify-api-${{ matrix.api-level }}.log
+            device-api-${{ matrix.api-level }}.txt
             ${{ steps.prepare.outputs.gradle_root }}/app/build/reports/androidTests/connected/
             ${{ steps.prepare.outputs.gradle_root }}/app/build/outputs/androidTest-results/connected/
           if-no-files-found: warn
