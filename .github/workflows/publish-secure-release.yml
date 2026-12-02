@@ -109,6 +109,12 @@ jobs:
                 ;;
             esac
 
+            ZIP_PATH="${ZIP_REAL#"$WORKSPACE_REAL"/}"
+            if [[ "$ZIP_PATH" == *$'\n'* || "$ZIP_PATH" == *$'\r'* ]]; then
+              echo "::error::Source ZIP path contains a line break."
+              exit 1
+            fi
+            echo "source_zip=$ZIP_PATH" >> "$GITHUB_OUTPUT"
             echo "Using explicitly selected source ZIP: $ZIP_FILE"
             rm -rf extracted
             mkdir -p extracted
@@ -123,18 +129,6 @@ jobs:
             echo "Gradle project found at: $GRADLE_ROOT"
             echo "gradle_root=$GRADLE_ROOT" >> "$GITHUB_OUTPUT"
           } 2>&1 | tee -a "$LOG"
-
-      - name: Generate checksum-pinned Gradle Wrapper
-        id: wrapper
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "${{ steps.prep.outputs.gradle_root }}"
-          gradle --no-daemon wrapper \
-            --gradle-version 8.9 \
-            --distribution-type bin \
-            --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab \
-            2>&1 | tee -a "$RUNNER_TEMP/loganos-gradle-output.txt"
 
       - name: Read app version
         id: version
@@ -182,8 +176,73 @@ jobs:
           fi
           echo "Production signer pin is configured and has a valid SHA-256 format."
 
+      - name: Reuse verified assets for an already published source
+        id: existing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          SOURCE_ZIP: ${{ steps.prep.outputs.source_zip }}
+          OVERRIDE_EXISTING: ${{ inputs.override_existing }}
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/loganos-gradle-output.txt"
+          {
+            if [[ "$OVERRIDE_EXISTING" == "true" ]]; then
+              echo "Explicit replacement requested."
+              exit 0
+            fi
+
+            if ! release="$(gh release view "$TAG" --json tagName,isDraft)"; then
+              echo "Existing release not found. The publish step will recheck before writing."
+              exit 0
+            fi
+            if ! jq -e --arg tag "$TAG" '.tagName == $tag and .isDraft == false' <<< "$release" >/dev/null; then
+              echo "::error::Existing release $TAG is not a published release with the expected tag."
+              exit 1
+            fi
+
+            git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
+            TAG_COMMIT="$(git rev-parse 'FETCH_HEAD^{commit}')"
+            if [[ -n "$SOURCE_ZIP" ]]; then
+              CURRENT_SOURCE="$(git rev-parse --verify "$GITHUB_SHA:$SOURCE_ZIP")"
+              TAGGED_SOURCE="$(git rev-parse --verify "$TAG_COMMIT:$SOURCE_ZIP")"
+              if [[ "$CURRENT_SOURCE" != "$TAGGED_SOURCE" ]]; then
+                echo "::error::Source ZIP differs from the published tag. Use a new version for changed sources."
+                exit 1
+              fi
+            else
+              if ! git diff --quiet "$TAG_COMMIT" "$GITHUB_SHA" -- . \
+                ':(exclude).github/workflows/publish-secure-release.yml' \
+                ':(exclude).github/scripts/verify-ota-release.py'; then
+                echo "::error::Project files differ from the published tag. Use a new version for changed sources."
+                exit 1
+              fi
+            fi
+
+            mkdir -p dist
+            APK="LoganOS-$TAG-release.apk"
+            gh release download "$TAG" --dir dist --pattern "$APK" --pattern "$APK.sha256"
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing published assets for the same source. No release assets will be overwritten."
+          } 2>&1 | tee -a "$LOG"
+
+      - name: Generate checksum-pinned Gradle Wrapper
+        id: wrapper
+        if: steps.existing.outputs.reuse != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ steps.prep.outputs.gradle_root }}"
+          gradle --no-daemon wrapper \
+            --gradle-version 8.9 \
+            --distribution-type bin \
+            --gradle-distribution-sha256-sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab \
+            2>&1 | tee -a "$RUNNER_TEMP/loganos-gradle-output.txt"
+
       - name: Validate release signing secrets and materialize keystore
         id: signing
+        if: steps.existing.outputs.reuse != 'true'
         shell: bash
         env:
           LOGANOS_KEYSTORE_BASE64: ${{ secrets.LOGANOS_KEYSTORE_BASE64 }}
@@ -218,6 +277,7 @@ jobs:
 
       - name: Build signed release APK
         id: build
+        if: steps.existing.outputs.reuse != 'true'
         shell: bash
         env:
           LOGANOS_STORE_PASSWORD: ${{ secrets.LOGANOS_STORE_PASSWORD }}
@@ -250,6 +310,7 @@ jobs:
 
       - name: Collect APK and checksum
         id: collect
+        if: steps.existing.outputs.reuse != 'true'
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
         shell: bash
@@ -284,6 +345,12 @@ jobs:
           LOG="$RUNNER_TEMP/loganos-gradle-output.txt"
           {
             APK="dist/LoganOS-v${VERSION_NAME}-release.apk"
+            EXPECTED_APK_DIGEST="$(awk 'NR == 1 { print tolower($1) }' "$APK.sha256")"
+            ACTUAL_APK_DIGEST="$(sha256sum "$APK" | cut -d ' ' -f 1)"
+            if [[ ! "$EXPECTED_APK_DIGEST" =~ ^[a-f0-9]{64}$ || "$ACTUAL_APK_DIGEST" != "$EXPECTED_APK_DIGEST" ]]; then
+              echo "::error::The APK does not match its SHA-256 file."
+              exit 1
+            fi
             APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
             AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
             if [[ -z "$APKSIGNER" || -z "$AAPT" ]]; then
@@ -322,12 +389,14 @@ jobs:
 
       - name: Generate GitHub build provenance attestation
         id: attest
+        if: steps.existing.outputs.reuse != 'true'
         uses: actions/attest@v4
         with:
           subject-path: dist/LoganOS-v${{ steps.version.outputs.name }}-release.apk
 
       - name: Publish verified release assets
         id: publish
+        if: steps.existing.outputs.reuse != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
@@ -463,12 +532,12 @@ jobs:
         timeout-minutes: 4
         shell: bash
         env:
-          UPDATE_REPOSITORY: ${{ steps.build.outputs.update_repository }}
+          UPDATE_REPOSITORY: ${{ steps.build.outputs.update_repository || vars.LOGANOS_UPDATE_REPOSITORY || github.repository }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
           python3 .github/scripts/verify-ota-release.py "$UPDATE_REPOSITORY" "$VERSION_NAME" \
-            "dist/LoganOS-v${VERSION_NAME}-release.apk.sha256" \
+            "dist/LoganOS-v${VERSION_NAME}-release.apk.sha256" --allow-index-delay \
             2>&1 | tee -a "$RUNNER_TEMP/loganos-gradle-output.txt"
 
       - name: Remove signing key from runner
@@ -531,6 +600,7 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
           PREP_OUTCOME: ${{ steps.prep.outcome }}
+          EXISTING_OUTCOME: ${{ steps.existing.outcome }}
           WRAPPER_OUTCOME: ${{ steps.wrapper.outcome }}
           SIGNING_OUTCOME: ${{ steps.signing.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
@@ -562,6 +632,7 @@ jobs:
             echo "Set up JDK: ${JAVA_OUTCOME:-not-run}"
             echo "Set up Gradle: ${GRADLE_SETUP_OUTCOME:-not-run}"
             echo "Prepare source: ${PREP_OUTCOME:-not-run}"
+            echo "Check for existing release: ${EXISTING_OUTCOME:-not-run}"
             echo "Generate wrapper: ${WRAPPER_OUTCOME:-not-run}"
             echo "Read app version: ${VERSION_OUTCOME:-not-run}"
             echo "Prepare signing: ${SIGNING_OUTCOME:-not-run}"
