@@ -239,6 +239,7 @@ jobs:
               exit 1
             fi
             export LOGANOS_UPDATE_REPOSITORY="$REPOSITORY_VALUE"
+            echo "update_repository=$REPOSITORY_VALUE" >> "$GITHUB_OUTPUT"
             echo "Using validated update repository: $LOGANOS_UPDATE_REPOSITORY"
             cd "${{ steps.prep.outputs.gradle_root }}"
             ./gradlew --no-daemon :app:assembleRelease --stacktrace
@@ -457,6 +458,19 @@ jobs:
           fi
           } 2>&1 | tee -a "$LOG"
 
+      - name: Verify public OTA discovery
+        id: ota
+        timeout-minutes: 4
+        shell: bash
+        env:
+          UPDATE_REPOSITORY: ${{ steps.build.outputs.update_repository }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/verify-ota-release.py "$UPDATE_REPOSITORY" "$VERSION_NAME" \
+            "dist/LoganOS-v${VERSION_NAME}-release.apk.sha256" \
+            2>&1 | tee -a "$RUNNER_TEMP/loganos-gradle-output.txt"
+
       - name: Remove signing key from runner
         if: always()
         id: cleanup
@@ -524,6 +538,7 @@ jobs:
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
           ATTEST_OUTCOME: ${{ steps.attest.outcome }}
           PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          OTA_OUTCOME: ${{ steps.ota.outcome }}
           VERSION_OUTCOME: ${{ steps.version.outcome }}
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
           JAVA_OUTCOME: ${{ steps.java.outcome }}
@@ -555,6 +570,7 @@ jobs:
             echo "Verify APK: ${VERIFY_OUTCOME:-not-run}"
             echo "Attestation: ${ATTEST_OUTCOME:-not-run}"
             echo "Publish release: ${PUBLISH_OUTCOME:-not-run}"
+            echo "Public OTA discovery: ${OTA_OUTCOME:-not-run}"
             echo "Redact diagnostics: ${REDACT_OUTCOME:-not-run}"
             echo
             echo "=== Captured Gradle / workflow diagnostics ==="
