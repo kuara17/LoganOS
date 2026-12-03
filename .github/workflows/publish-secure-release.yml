@@ -202,12 +202,19 @@ jobs:
               exit 1
             fi
 
-            git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
-            TAG_COMMIT="$(git rev-parse 'FETCH_HEAD^{commit}')"
+            CHECK_REF="refs/loganos/release-check/$TAG"
+            if ! git fetch --no-tags --depth=1 origin "refs/tags/$TAG:$CHECK_REF"; then
+              echo "::error::Could not fetch the published tag $TAG."
+              exit 1
+            fi
+            if ! TAG_COMMIT="$(git rev-parse --verify "${CHECK_REF}^{commit}")"; then
+              echo "::error::Published tag $TAG does not resolve to a commit."
+              exit 1
+            fi
             if [[ -n "$SOURCE_ZIP" ]]; then
               CURRENT_SOURCE="$(git rev-parse --verify "$GITHUB_SHA:$SOURCE_ZIP")"
-              TAGGED_SOURCE="$(git rev-parse --verify "$TAG_COMMIT:$SOURCE_ZIP")"
-              if [[ "$CURRENT_SOURCE" != "$TAGGED_SOURCE" ]]; then
+              if ! TAGGED_SOURCE="$(git rev-parse --verify "$TAG_COMMIT:$SOURCE_ZIP" 2>/dev/null)" ||
+                  [[ "$CURRENT_SOURCE" != "$TAGGED_SOURCE" ]]; then
                 echo "::error::Source ZIP differs from the published tag. Use a new version for changed sources."
                 exit 1
               fi
