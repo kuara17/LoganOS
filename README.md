@@ -1,68 +1,74 @@
 # LoganOS
 
-**Dacia Logan için Android araç bilgi ve sürüş bilgisayarı projesi.**  
-**An Android vehicle information and trip-computer project for Dacia Logan.**
+**OEM-style Android digital cockpit for Renault & Dacia vehicles.**  
+**Renault ve Dacia araçları için OEM tarzı Android dijital kokpit.**
 
-LoganOS, Dacia Logan kullanıcıları için geliştirilen; araç verilerini görüntülemeyi, sürüş bilgilerini takip etmeyi ve araç bakım süreçlerini düzenlemeyi hedefleyen bir Android uygulamasıdır.
+LoganOS is an independent Android application project focused on an in-vehicle digital cockpit, OBD-II vehicle data, trip-computer functions and maintenance tracking.
 
-LoganOS is an Android application project for Dacia Logan owners, focused on vehicle data, trip information and maintenance tracking.
+LoganOS; araç içi dijital kokpit, OBD-II araç verileri, sürüş bilgisayarı ve bakım takibi üzerine geliştirilen bağımsız bir Android uygulamasıdır.
 
-> **Project status / Proje durumu:** Active development. The repository currently publishes a source-code archive, not a ready-to-install consumer release. Features and compatibility must be verified against the relevant release notes and test results.  
-> **Geliştirme devam etmektedir.** Depoda şu anda kaynak kod paketi bulunmaktadır; bu depo hazır kurulum paketi olarak değerlendirilmemelidir. Özellikler ve uyumluluk ilgili sürüm notları ve test sonuçlarına göre değerlendirilmelidir.
+> **Current version / Güncel sürüm:** `v1.0.0-beta.4.22.13`  
+> **Release channel / Sürüm kanalı:** Beta — active development / geliştirme devam ediyor.
 
-## Project highlights / Proje özellikleri
+## Download / İndir
 
-- **Vehicle data / Araç verileri:** OBD-II üzerinden desteklenen araç verilerini görüntüleme.
-- **Trip computer / Sürüş bilgisayarı:** Sürüş ve yolculuk bilgilerinin takibi.
-- **Maintenance tracking / Bakım takibi:** Bakım kalemleri, kilometre ve zaman aralıkları için takip altyapısı.
-- **Android interface / Android arayüzü:** Araç içi kullanım düşünülerek tasarlanan Android kullanıcı arayüzü.
-- **Ongoing development / Sürekli geliştirme:** Uyumluluk, kararlılık ve kullanıcı deneyimi üzerinde aşamalı çalışma.
+The latest published beta release includes an Android APK and supporting verification files:
 
-The exact feature set depends on the published source version, vehicle ECU, OBD adapter and Android device. OBD data availability can vary by vehicle and adapter.
+- **[Download latest beta APK](https://github.com/kuara17/LoganOS/releases/download/v1.0.0-beta.4.22.13/LoganOS-v1.0.0-beta.4.22.13-release.apk)**
+- [Release notes and all assets](https://github.com/kuara17/LoganOS/releases/tag/v1.0.0-beta.4.22.13)
+- [All releases](https://github.com/kuara17/LoganOS/releases)
 
-Özelliklerin kullanılabilirliği kaynak sürümüne, araç ECU'suna, OBD adaptörüne ve Android cihaza bağlıdır. OBD verilerinin tamamı her araçta veya adaptörde desteklenmeyebilir.
+This is a beta build, not a stable production release. Review the release notes and verify device/vehicle compatibility before installation.
 
-## Current source package / Güncel kaynak paketi
+Bu sürüm beta sürümüdür; kararlı nihai sürüm değildir. Kurulumdan önce sürüm notlarını okuyun ve cihaz/araç uyumluluğunu kontrol edin.
 
-The repository's current source archive is:
+## Features / Özellikler
 
-- `LoganOS_4.22.13_BAKIM_SERVIS_KAYNAK.zip`
+- **Digital cockpit / Dijital kokpit:** Android tabanlı araç içi gösterge ve bilgi arayüzü.
+- **OBD-II data / OBD-II verileri:** Supported live vehicle parameters, depending on ECU, protocol and adapter.
+- **Trip computer / Sürüş bilgisayarı:** Driving and trip information.
+- **Maintenance tracking / Bakım takibi:** Optional maintenance items with configurable distance and time intervals.
+- **Maintenance indicator / Bakım göstergesi:** A cockpit wrench indicator for upcoming or overdue maintenance.
+- **Database migration / Veritabanı:** DB v8 migration designed to preserve existing v7 records.
 
-See the [repository files](https://github.com/kuara17/LoganOS) for the current archive. Check commit history and release notes before using an older copy.
+### Maintenance behavior in beta 4.22.13
+
+According to the published release notes:
+- Users can choose which maintenance items to track.
+- Distance and time intervals can be edited in Settings.
+- The wrench indicator in Standard and Premium Drive cockpits opens Maintenance and Service.
+- Editing intervals requires a stable live OBD connection and a fresh 0 km/h reading.
+- Recording a service visit requires a fresh stopped OBD reading and park declarations.
 
 ## Compatibility / Uyumluluk
 
-LoganOS is designed around Android-based in-vehicle use and OBD-II data access. Actual compatibility depends on:
+Actual functionality depends on:
 - Android version and device hardware;
 - vehicle model, engine and ECU;
 - supported OBD-II protocol and adapter;
-- the specific data/PIDs implemented by the application.
+- the live data/PIDs supported by the vehicle and application.
 
-Do not assume that every feature works on every Dacia/Renault vehicle. Verify compatibility before relying on readings while driving.
+LoganOS development has included testing with Renault/Dacia-oriented vehicle configurations, but this does not guarantee compatibility with every Renault or Dacia model. Check release notes and test your specific configuration.
 
-## Development / Geliştirme
+## Source code / Kaynak kod
 
-This repository is currently distributed as a source archive. Build instructions, dependency versions and release-specific setup should be taken from the matching source package. No installation APK is promised by this repository page.
+The repository includes the current source archive:
 
-Bu depo şu anda kaynak kod paketi üzerinden paylaşılmaktadır. Derleme talimatları, bağımlılık sürümleri ve sürüme özel kurulum adımları ilgili kaynak paketinden kontrol edilmelidir. Bu sayfa bir APK indirme veya kurulum garantisi vermez.
+- `LoganOS_4.22.13_BAKIM_SERVIS_KAYNAK.zip`
+
+[Browse the repository](https://github.com/kuara17/LoganOS) · [View source archive](https://github.com/kuara17/LoganOS/blob/main/LoganOS_4.22.13_BAKIM_SERVIS_KAYNAK.zip)
 
 ## Safety / Güvenlik
 
-- Always obey local traffic laws and keep your attention on driving.
-- Do not operate the application or inspect the screen while the vehicle is moving.
-- Treat OBD readings as informational; they are not a substitute for professional diagnosis or maintenance documentation.
-- Disconnect or configure diagnostic equipment according to its manufacturer's instructions.
+- Keep your attention on the road. Do not operate the application or read the screen while driving.
+- OBD-II readings are informational and are not a substitute for professional diagnosis.
+- Use diagnostic adapters according to their manufacturer's instructions.
+- Beta software may contain defects; do not rely on it as the sole source for safety-critical vehicle information.
 
-## Language / Dil
+## Project website / Proje sitesi
 
-This README is available in English and Turkish. The application language options may vary by version.
+[LoganOS project website](https://kuara17.github.io/LoganOS/) — the site will become available after GitHub Pages is enabled for the `docs/` folder on the `main` branch.
 
-## Links
+## Search terms
 
-- [GitHub repository](https://github.com/kuara17/LoganOS)
-- [Source archive](https://github.com/kuara17/LoganOS/blob/main/LoganOS_4.22.13_BAKIM_SERVIS_KAYNAK.zip)
-- [Project website](https://kuara17.github.io/LoganOS/)
-
-## Search keywords
-
-LoganOS, Dacia Logan, Renault, Android car dashboard, OBD-II, OBD2, trip computer, vehicle information, car maintenance, sürüş bilgisayarı, araç bakım takibi.
+LoganOS, Renault, Dacia, Dacia Logan, Android digital cockpit, OEM digital cockpit, OBD2, OBD-II, trip computer, vehicle dashboard, car maintenance, araç içi multimedya, sürüş bilgisayarı, araç bakım takibi.
