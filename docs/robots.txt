@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kuara17.github.io/LoganOS/sitemap.xml
