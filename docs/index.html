@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LoganOS — Android Vehicle Information & Trip Computer for Dacia Logan</title>
-  <meta name="description" content="LoganOS is an Android vehicle information, OBD-II and trip-computer project for Dacia Logan. Explore project details, development status and source code.">
+  <title>LoganOS — OEM Android Digital Cockpit for Renault &amp; Dacia</title>
+  <meta name="description" content="LoganOS is an Android digital cockpit project for Renault and Dacia vehicles, with OBD-II data, trip-computer features and maintenance tracking.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://kuara17.github.io/LoganOS/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="LoganOS — Dacia Logan Android Vehicle App">
-  <meta property="og:description" content="An Android vehicle information, OBD-II and trip-computer project for Dacia Logan.">
+  <meta property="og:title" content="LoganOS — Android Digital Cockpit">
+  <meta property="og:description" content="OEM-style Android digital cockpit for Renault and Dacia vehicles. Explore OBD-II, trip-computer and maintenance features.">
   <meta property="og:url" content="https://kuara17.github.io/LoganOS/">
   <meta name="theme-color" content="#17212b">
   <style>
     :root{color-scheme:dark;--bg:#101820;--panel:#182630;--text:#edf3f6;--muted:#b7c6cf;--accent:#f2b84b;--line:#31434e}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    main{width:min(920px,calc(100% - 36px));margin:0 auto;padding:64px 0}
+    main{width:min(940px,calc(100% - 36px));margin:0 auto;padding:64px 0}
     .eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
     h1{font-size:clamp(2.6rem,8vw,5rem);line-height:1.02;margin:.25em 0}
-    h2{margin-top:2.2em;font-size:1.45rem}p{color:var(--muted)}.lead{font-size:1.2rem;max-width:700px}
+    h2{margin-top:2.2em;font-size:1.45rem}p{color:var(--muted)}.lead{font-size:1.2rem;max-width:720px}
     .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:24px 0}
     a{color:var(--accent)}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px}
     .links a{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:10px 15px;text-decoration:none}
@@ -28,41 +28,44 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow">Dacia Logan · Android project</div>
+  <div class="eyebrow">Renault · Dacia · Android</div>
   <h1>LoganOS</h1>
-  <p class="lead">An Android vehicle information and trip-computer project for Dacia Logan, with a focus on OBD-II data, driving information and maintenance tracking.</p>
-  <span class="status">Active development</span>
+  <p class="lead">An OEM-style Android digital cockpit project for Renault and Dacia vehicles, combining supported OBD-II data, trip-computer functions and maintenance tracking.</p>
+  <span class="status">Beta · Active development</span>
   <div class="links">
-    <a href="https://github.com/kuara17/LoganOS">View source on GitHub</a>
-    <a href="https://github.com/kuara17/LoganOS/blob/main/README.md">Read documentation</a>
+    <a href="https://github.com/kuara17/LoganOS/releases/download/v1.0.0-beta.4.22.13/LoganOS-v1.0.0-beta.4.22.13-release.apk">Download beta APK</a>
+    <a href="https://github.com/kuara17/LoganOS/releases/tag/v1.0.0-beta.4.22.13">Release notes</a>
+    <a href="https://github.com/kuara17/LoganOS">Source on GitHub</a>
   </div>
 
   <section class="panel">
-    <h2>About the project</h2>
-    <p>LoganOS is being developed for Dacia Logan owners who want vehicle information and trip-related data in an Android interface. The project includes work on OBD-II data access, trip-computer functions and maintenance tracking.</p>
-    <p>The exact capabilities depend on the source version, vehicle ECU, OBD adapter and Android device. Not every vehicle parameter is available on every configuration.</p>
+    <h2>About LoganOS</h2>
+    <p>LoganOS is an independent Android project focused on bringing vehicle information and driving features into an in-car digital cockpit interface. Development includes OBD-II data access, trip-computer functions and configurable maintenance tracking.</p>
+    <p>Actual functionality depends on the vehicle ECU, OBD protocol and adapter, Android version and device hardware. Compatibility with every Renault or Dacia model is not guaranteed.</p>
   </section>
 
-  <h2>Project areas</h2>
+  <h2>Key features</h2>
   <ul>
-    <li><strong>OBD-II vehicle data:</strong> Display supported information provided by the vehicle and adapter.</li>
+    <li><strong>Digital cockpit:</strong> Android interface designed for in-vehicle use.</li>
+    <li><strong>OBD-II vehicle data:</strong> Display supported live parameters from the vehicle.</li>
     <li><strong>Trip computer:</strong> Follow driving and journey information.</li>
-    <li><strong>Maintenance tracking:</strong> Track configurable maintenance items by distance and time.</li>
-    <li><strong>In-vehicle Android UI:</strong> Interface development for Android phones and in-car head units.</li>
+    <li><strong>Maintenance tracking:</strong> Select maintenance items and configure distance/time intervals.</li>
+    <li><strong>Maintenance indicator:</strong> Cockpit wrench indicator for upcoming or overdue service.</li>
   </ul>
 
-  <h2>Source code</h2>
-  <p>The GitHub repository currently contains a source-code archive. It should not be treated as a ready-to-install consumer release. Check the repository for the latest package and project updates.</p>
-  <p><a href="https://github.com/kuara17/LoganOS">Open the LoganOS repository →</a></p>
-
-  <h2>Safety</h2>
-  <p>Always keep your attention on the road. Do not operate the app or read the screen while driving. OBD-II values are informational and do not replace professional vehicle diagnosis.</p>
+  <h2>Latest beta</h2>
+  <p><strong>v1.0.0-beta.4.22.13</strong> is the latest published beta represented on this page. Its release notes describe optional maintenance items, configurable intervals, cockpit maintenance indication and DB v8 migration behavior.</p>
+  <p><a href="https://github.com/kuara17/LoganOS/releases/tag/v1.0.0-beta.4.22.13">Read the complete release notes and download assets →</a></p>
 
   <h2>Türkçe</h2>
-  <p>LoganOS, Dacia Logan için geliştirilen Android tabanlı bir araç bilgi ve sürüş bilgisayarı projesidir. OBD-II verileri, yolculuk bilgileri ve bakım takibi üzerine çalışmalar içerir. Özellikler araç ECU'suna, OBD adaptörüne, Android sürümüne ve kullanılan kaynak pakete göre değişebilir.</p>
-  <p>Depoda şu anda kaynak kod paketi paylaşılmaktadır; hazır kurulum APK'sı olarak değerlendirilmemelidir.</p>
+  <p>LoganOS, Renault ve Dacia araçları için OEM tarzı Android dijital kokpit projesidir. Desteklenen OBD-II verileri, sürüş bilgisayarı ve isteğe bağlı bakım takibi özellikleri üzerinde çalışır.</p>
+  <p>Güncel yayınlanan beta sürümü <strong>v1.0.0-beta.4.22.13</strong> sürümüdür. Bakım kalemleri isteğe bağlıdır; kilometre ve zaman aralıkları Ayarlar’dan düzenlenebilir. Bazı bakım işlemleri için kararlı OBD bağlantısı ve aracın duruyor olduğuna ilişkin güncel veri gerekir.</p>
+  <p><a href="https://github.com/kuara17/LoganOS/releases/tag/v1.0.0-beta.4.22.13">Sürüm notları ve indirme →</a></p>
 
-  <footer>LoganOS · Independent development project · <a href="https://github.com/kuara17/LoganOS">GitHub</a></footer>
+  <h2>Safety</h2>
+  <p>Always keep your attention on the road. Do not operate the application or inspect the screen while driving. OBD-II readings are informational and do not replace professional vehicle diagnosis. Beta software may contain defects.</p>
+
+  <footer>LoganOS · Independent development project · <a href="https://github.com/kuara17/LoganOS">GitHub repository</a></footer>
 </main>
 </body>
 </html>
