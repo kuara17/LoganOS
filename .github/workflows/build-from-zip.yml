@@ -1,4 +1,4 @@
-name: LoganOS API 26 same-APK diagnostic replay
+name: LoganOS 4.22.21 bounded Linux APK replay
 
 on:
   workflow_dispatch:
@@ -8,71 +8,15 @@ permissions:
   actions: read
 
 jobs:
-  target:
+  android:
     runs-on: ubuntu-latest
-    timeout-minutes: 32
+    timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3, 4, 5]
+        api: [26, 35]
     env:
-      LOGANOS_CI_API: '26'
-      RETEST_SCOPE: target
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: loganos-debug-apks-47819431719-1
-          run-id: 47819431719
-          github-token: ${{ github.token }}
-          path: apks
-      - name: Verify pinned APKs and runner access to KVM
-        id: acceleration
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p instrumented-evidence
-          (cd apks && printf '%s\n' 'e4b6eeb3baad76ccb7eaf428d3ec6cf7062a24338d2c230c58f1601746b4d2f6  app-debug.apk' '180f5a2971cd343b08226afb2fbd43309578ed25a321ea56567d43e4768764eb  app-debug-androidTest.apk' | sha256sum --check) | tee instrumented-evidence/input-sha256.txt
-          [[ -c /dev/kvm ]]
-          sudo chown "$(id -u):$(id -g)" /dev/kvm
-          sudo chmod 0600 /dev/kvm
-          [[ -r /dev/kvm && -w /dev/kvm ]]
-      - name: Replay the original CI APK pair on a pristine Linux AVD
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        with:
-          api-level: 26
-          target: default
-          arch: x86_64
-          avd-name: loganos-ci
-          enable-hw-keyboard: true
-          pre-emulator-launch-script: python3 .github/scripts/ci-emulator-profile.py
-          disable-animations: true
-          disable-linux-hw-accel: false
-          emulator-boot-timeout: 1500
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -cores 2
-          script: bash "$GITHUB_WORKSPACE/.github/scripts/api26-replay-evidence.sh"
-      - name: Upload the original runner output and evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: api26-target-${{ matrix.attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: instrumented-evidence/
-          if-no-files-found: error
-          retention-days: 5
-
-  full:
-    needs: target
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 32
-    strategy:
-      fail-fast: false
-      matrix:
-        attempt: [1, 2]
-    env:
-      LOGANOS_CI_API: '26'
+      LOGANOS_CI_API: ${{ matrix.api }}
       RETEST_SCOPE: full
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -80,8 +24,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: loganos-debug-apks-47819431719-1
-          run-id: 47819431719
+          name: loganos-debug-apks-47876827088-1
+          run-id: 47876827088
           github-token: ${{ github.token }}
           path: apks
       - name: Verify pinned APKs and runner access to KVM
@@ -90,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p instrumented-evidence
-          (cd apks && printf '%s\n' 'e4b6eeb3baad76ccb7eaf428d3ec6cf7062a24338d2c230c58f1601746b4d2f6  app-debug.apk' '180f5a2971cd343b08226afb2fbd43309578ed25a321ea56567d43e4768764eb  app-debug-androidTest.apk' | sha256sum --check) | tee instrumented-evidence/input-sha256.txt
+          (cd apks && printf '%s\n' 'cd647c6a87ba0c66077f0ee87dfb1826beaad0abffbb813896c77a5cb0d09786  app-debug.apk' '99ed4463a8af67d9b838d0c7b4a1aa221dd044a72b3298e3e67a8db62963edbd  app-debug-androidTest.apk' | sha256sum --check) | tee instrumented-evidence/input-sha256.txt
           [[ -c /dev/kvm ]]
           sudo chown "$(id -u):$(id -g)" /dev/kvm
           sudo chmod 0600 /dev/kvm
@@ -98,22 +42,22 @@ jobs:
       - name: Replay the original CI APK pair on a pristine Linux AVD
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 26
-          target: default
+          api-level: ${{ matrix.api }}
+          android: default
           arch: x86_64
           avd-name: loganos-ci
           enable-hw-keyboard: true
           pre-emulator-launch-script: python3 .github/scripts/ci-emulator-profile.py
           disable-animations: true
           disable-linux-hw-accel: false
-          emulator-boot-timeout: 1500
+          emulator-boot-timeout: 420
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -cores 2
           script: bash "$GITHUB_WORKSPACE/.github/scripts/api26-replay-evidence.sh"
       - name: Upload the original runner output and evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: api26-full-${{ matrix.attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: candidate-api-${{ matrix.api }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: instrumented-evidence/
           if-no-files-found: error
           retention-days: 5
