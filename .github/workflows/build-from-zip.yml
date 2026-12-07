@@ -154,13 +154,15 @@ jobs:
           LOGANOS_CI_API: ${{ matrix.api }}
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: default
           arch: x86_64
-          profile: pixel_2
+          avd-name: loganos-ci
+          enable-hw-keyboard: true
+          pre-emulator-launch-script: python3 .github/scripts/ci-emulator-profile.py
           disable-animations: true
           disable-linux-hw-accel: ${{ steps.acceleration.outputs.software }}
           emulator-boot-timeout: 1500
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -memory 4096 -cores 2
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -cores 2
           script: bash "$GITHUB_WORKSPACE/.github/scripts/run-zip-instrumentation.sh"
       - name: Upload raw Android evidence
         if: always()

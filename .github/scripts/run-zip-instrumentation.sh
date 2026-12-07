@@ -11,8 +11,6 @@ case "$LOGANOS_CI_API" in
   35) viewport=1280x720; density=160 ;;
   *) exit 2 ;;
 esac
-adb shell wm size "$viewport"
-adb shell wm density "$density"
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
 adb shell settings put secure show_ime_with_hard_keyboard 1
