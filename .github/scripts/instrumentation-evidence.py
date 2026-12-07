@@ -23,8 +23,13 @@ def records(raw):
                 tests[key] = (statuses[code], state.get("stack", ""))
             state = {}
     ok = re.search(r"^OK \((\d+) tests?\)$", raw, re.M)
-    if not ok or int(ok[1]) != len(tests) or "INSTRUMENTATION_CODE: -1" not in raw:
-        raise ValueError("Instrumentation did not complete with a matching runner count")
+    failed = re.search(r"^Tests run:\s*(\d+),\s*Failures:\s*(\d+)", raw, re.M)
+    errors = sum(status in {"error", "failure"} for status, _ in tests.values())
+    expected = (ok and not errors and int(ok[1]) == len(tests)) or (
+        failed and int(failed[1]) == len(tests) and int(failed[2]) == errors
+    )
+    if not expected or "INSTRUMENTATION_CODE: -1" not in raw:
+        raise ValueError("Instrumentation did not complete with matching runner totals")
     return tests
 
 
