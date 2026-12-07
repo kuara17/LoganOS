@@ -1,4 +1,4 @@
-name: LoganOS API 26 same-APK diagnostic replay
+name: LoganOS API 26 scratch state trace
 
 on:
   workflow_dispatch:
@@ -10,38 +10,51 @@ permissions:
 jobs:
   target:
     runs-on: ubuntu-latest
-    timeout-minutes: 32
+    timeout-minutes: 38
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3, 4, 5, 6]
+        attempt: [1, 2, 3]
+        touch: ['false', 'true']
     env:
       LOGANOS_CI_API: '26'
       RETEST_SCOPE: target
-      RETEST_CAPTURE: '1'
-      RETEST_VIEWPORT_PROBE: '1'
+      RETEST_TOUCH: ${{ matrix.touch }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:
-          name: loganos-debug-apks-47819431719-1
-          run-id: 47819431719
-          github-token: ${{ github.token }}
-          path: apks
-      - name: Verify pinned APKs and runner access to KVM
+          distribution: temurin
+          java-version: '17'
+      - name: Verify exact candidate and build separate scratch diagnostic APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p apks instrumented-evidence
+          python3 .github/scripts/validate-source-zip.py \
+            --source-zip LoganOS_4.22.20_TARIHSEL_AC_DUZELTME_KAYNAK.zip \
+            --manifest-file .github/source-manifests/4.22.20.sha256.txt \
+            --expected-sha256 67ab2049efe60e590046b35b967b20caf64cec65e50431afd912abdeb68fcb64 \
+            --version-name 1.0.0-beta.4.22.20 --version-code 100000870 \
+            --destination "$RUNNER_TEMP/loganos-source" --report instrumented-evidence/trace-original-source.json
+          python3 .github/scripts/api26-state-trace.py "$RUNNER_TEMP/loganos-source/PROJECT"
+          cd "$RUNNER_TEMP/loganos-source/PROJECT"
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$GITHUB_WORKSPACE/instrumented-evidence/trace-gradle.log"
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$GITHUB_WORKSPACE/apks/"
+      - name: Record scratch APK hashes and verify KVM
         id: acceleration
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p instrumented-evidence
-          (cd apks && printf '%s\n' 'e4b6eeb3baad76ccb7eaf428d3ec6cf7062a24338d2c230c58f1601746b4d2f6  app-debug.apk' '180f5a2971cd343b08226afb2fbd43309578ed25a321ea56567d43e4768764eb  app-debug-androidTest.apk' | sha256sum --check) | tee instrumented-evidence/input-sha256.txt
+          (cd apks && sha256sum *.apk) | tee instrumented-evidence/input-sha256.txt
           [[ -c /dev/kvm ]]
           sudo chown "$(id -u):$(id -g)" /dev/kvm
           sudo chmod 0600 /dev/kvm
           [[ -r /dev/kvm && -w /dev/kvm ]]
-      - name: Replay the original CI APK pair on a pristine Linux AVD
+      - name: Trace the test on a pristine Linux AVD
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 26
@@ -54,12 +67,12 @@ jobs:
           disable-linux-hw-accel: false
           emulator-boot-timeout: 1500
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -cores 2
-          script: bash "$GITHUB_WORKSPACE/.github/scripts/api26-replay-evidence.sh"
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/api26-state-trace-run.sh"
       - name: Upload the original runner output and evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: api26-target-${{ matrix.attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: api26-trace-${{ matrix.touch }}-${{ matrix.attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: instrumented-evidence/
           if-no-files-found: error
           retention-days: 5

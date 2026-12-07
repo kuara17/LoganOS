@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+result=instrumented-evidence
+mkdir -p "$result"
+trap 'status=$?; printf "Setup or validation failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" | tee -a "$result/setup-errors.txt" >&2' ERR
+trap 'adb logcat -d -v threadtime > "$result/logcat.txt" 2>&1 || true' EXIT
+
+adb shell getprop > "$result/device-getprop.txt"
+adb shell getprop ro.build.version.sdk | tr -d '\r' | tee "$result/api.txt"
+grep -Fxq 26 "$result/api.txt"
+# The boot log records the executable version and build ID. The QEMU version command
+# can need audio libraries even when the running emulator was launched with no audio.
+if ! "${ANDROID_HOME}/emulator/emulator" -version -no-audio > "$result/emulator-version.txt" 2>&1; then
+  printf '%s\n' 'See the emulator launch log for the version and build ID.' >> "$result/emulator-version.txt"
+fi
+cp "${ANDROID_HOME}/emulator/source.properties" "$result/emulator-package-source.properties"
+cp "${ANDROID_AVD_HOME:-$HOME/.android/avd}/loganos-ci.avd/config.ini" "$result/avd-config.ini"
+cp "$ANDROID_HOME/system-images/android-26/default/x86_64/source.properties" "$result/system-image-source.properties"
+adb shell cat /proc/meminfo > "$result/meminfo.txt"
+adb shell cat /proc/cpuinfo > "$result/cpuinfo.txt"
+adb shell ime list -s > "$result/ime.txt"
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
+adb shell settings put secure show_ime_with_hard_keyboard 1
+{
+  adb shell wm size
+  adb shell wm density
+  adb shell settings get secure show_ime_with_hard_keyboard
+} | tee "$result/display-profile.txt"
+grep -Fq '1080x1920' "$result/display-profile.txt"
+grep -Fq '420' "$result/display-profile.txt"
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell mkdir -p /sdcard/Download
+adb install -t apks/app-debug.apk | tee "$result/install-app.txt"
+adb install -t apks/app-debug-androidTest.apk | tee "$result/install-test.txt"
+for package in com.dcui.loganos.debug com.dcui.loganos.debug.test; do
+  path="$(adb shell pm path "$package" | tr -d '\r')"
+  [[ "$path" == package:*/base.apk ]]
+  value="$(adb shell sha256sum "${path#package:}" | cut -d ' ' -f 1)"
+  printf '%s  %s\n' "$value" "$package" >> "$result/installed-sha256.txt"
+done
+grep -Fxq "$(sha256sum apks/app-debug.apk | cut -d ' ' -f 1)  com.dcui.loganos.debug" "$result/installed-sha256.txt"
+grep -Fxq "$(sha256sum apks/app-debug-androidTest.apk | cut -d ' ' -f 1)  com.dcui.loganos.debug.test" "$result/installed-sha256.txt"
+adb shell pm grant com.dcui.loganos.debug android.permission.ACCESS_FINE_LOCATION
+
+runner=com.dcui.loganos.debug.test/androidx.test.runner.AndroidJUnitRunner
+test='com.dcui.loganos.ui.screens.MaintenanceServiceScreenTest#pastVisitKeepsDraftAndRequiresFreshManualDeclarationsAfterRecreation'
+if [[ "$RETEST_SCOPE" == target ]]; then
+  command="am instrument -w -r -e class '$test' -e api26PhysicalTouch "$RETEST_TOUCH" $runner"
+else
+  [[ "$RETEST_SCOPE" == full ]]
+  command="am instrument -w -r $runner"
+fi
+printf 'adb shell %s\n' "$command" | tee "$result/adb-command.txt"
+set +e
+adb shell "$command" > "$result/instrumentation.txt" 2> "$result/adb-stderr.txt"
+adb_status=$?
+python3 .github/scripts/instrumentation-evidence.py "$result"
+parser_status=$?
+set -e
+{
+  printf 'ADB_EXIT_CODE=%s\nXML_PARSER_EXIT_CODE=%s\n' "$adb_status" "$parser_status"
+  grep '^INSTRUMENTATION_CODE:' "$result/instrumentation.txt" || true
+} | tee "$result/exit-codes.txt"
+[[ "$adb_status" == 0 && "$parser_status" == 0 ]]
