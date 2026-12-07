@@ -8,7 +8,12 @@ trap 'adb logcat -d -v threadtime > "$result/logcat.txt" 2>&1 || true' EXIT
 adb shell getprop > "$result/device-getprop.txt"
 adb shell getprop ro.build.version.sdk | tr -d '\r' | tee "$result/api.txt"
 grep -Fxq 26 "$result/api.txt"
-"${ANDROID_HOME}/emulator/emulator" -version > "$result/emulator-version.txt" 2>&1
+# The boot log records the executable version and build ID. The QEMU version command
+# can need audio libraries even when the running emulator was launched with no audio.
+if ! "${ANDROID_HOME}/emulator/emulator" -version -no-audio > "$result/emulator-version.txt" 2>&1; then
+  printf '%s\n' 'See the emulator launch log for the version and build ID.' >> "$result/emulator-version.txt"
+fi
+cp "${ANDROID_HOME}/emulator/source.properties" "$result/emulator-package-source.properties"
 cp "${ANDROID_AVD_HOME:-$HOME/.android/avd}/loganos-ci.avd/config.ini" "$result/avd-config.ini"
 cp "$ANDROID_HOME/system-images/android-26/default/x86_64/source.properties" "$result/system-image-source.properties"
 adb shell cat /proc/meminfo > "$result/meminfo.txt"
