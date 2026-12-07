@@ -66,8 +66,33 @@ if [[ "${RETEST_CAPTURE:-0}" == 1 ]]; then
   ) &
   screenshot_pid=$!
 fi
+if [[ "${RETEST_VIEWPORT_PROBE:-0}" == 1 ]]; then
+  (
+    for _ in $(seq 1 40); do
+      if grep -q 'test=pastVisitKeepsDraftAndRequiresFreshManualDeclarationsAfterRecreation' "$result/instrumentation.txt" 2>/dev/null; then
+        sleep 6
+        if grep -q 'INSTRUMENTATION_CODE:' "$result/instrumentation.txt"; then
+          echo 'Target had already ended before the probe.'
+        else
+          echo "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ) -- Capture viewport before scrolling"
+          adb exec-out screencap -p > "$result/before-viewport-scroll.png"
+          echo "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ) -- adb shell input swipe 530 920 530 345 350"
+          adb shell input swipe 530 920 530 345 350
+          echo "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ) -- Capture viewport after scrolling"
+          adb exec-out screencap -p > "$result/after-viewport-scroll.png"
+        fi
+        break
+      fi
+      sleep 0.25
+    done
+  ) > "$result/viewport-gesture.txt" 2>&1 &
+  viewport_pid=$!
+fi
 adb shell "$command" > "$result/instrumentation.txt" 2> "$result/adb-stderr.txt"
 adb_status=$?
+if [[ -n "${viewport_pid:-}" ]]; then
+  wait "$viewport_pid" || true
+fi
 if [[ -n "${screenshot_pid:-}" ]]; then
   wait "$screenshot_pid" || true
 fi

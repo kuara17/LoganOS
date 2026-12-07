@@ -14,11 +14,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3, 4, 5, 6, 7, 8]
+        attempt: [1, 2, 3, 4, 5, 6]
     env:
       LOGANOS_CI_API: '26'
       RETEST_SCOPE: target
       RETEST_CAPTURE: '1'
+      RETEST_VIEWPORT_PROBE: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
