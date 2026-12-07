@@ -1,6 +1,6 @@
 LoganOS 4.22.21 kaynak manifesti
 Başlangıç ZIP SHA-256  67ab2049efe60e590046b35b967b20caf64cec65e50431afd912abdeb68fcb64
-Aday ZIP SHA-256  a661a15708a61d64e35f59a75223751df0e1a02a6eb5fa8ce414a69f8f115d28  LoganOS_4.22.21_API26_GERI_BILDIRIM_KAYNAK.zip
+Aday ZIP SHA-256  face652e41b53962d5f61072b69145a4ceacabf4d25c2f4748eba19503716e7f  LoganOS_4.22.21_API26_GERI_BILDIRIM_KAYNAK.zip
 Kaynak kökü PROJECT/ - 358 dosya, 185 Kotlin
 
 SHA-256  BAYT  ZIP YOLU
@@ -16,7 +16,7 @@ faf68082a01c98eca203616bda11dfa7f29d2951334e0376d2952da50df955d1  9219  PROJECT/
 0c23a0a3ad06d1c8cf4da0261ba513c7c4dc5f38a0adcd8ed7592bcdcced330e  4633  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/BackupDocumentsInstrumentedTest.kt
 de65039d72d2955c9de0c72c7e1dfb95589cb93ddcd0cca354603b5f30f5e8cf  9651  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/BackupTestDocumentProvider.java
 874917310eb6d845140f484271ec3897ba08ee10e1ccc6e2dd2f0cb99370e44e  3806  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/ExportTreeInstrumentedTest.kt
-6eedcb8d24d090f474fa1c1dd5821d5b29b3215c015da83ebdce2cf786ffb6b8  233694  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/LoganSqlStoreInstrumentedTest.kt
+025d6f502ce5953ac725e77c5da49568c529e6d2700a50003f73be19f1715e7c  233694  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/LoganSqlStoreInstrumentedTest.kt
 95c112a2e0ef845513c37e0cb226556c64f480d26c2ee5a98a2ca83277cf0991  4791  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/MediaStoreExportInstrumentedTest.kt
 8dbd9a9bdfc324a18f7639c5d3e3444d89d03a9f99b695f7b01522de9a4b9260  570  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/ProcessEvidence.kt
 bdb6e7bc714a7d5dfb4f1ed41b67bdfbaf48b5c121cfe5fe9eba47a2aa596881  104336  PROJECT/app/src/androidTest/java/com/dcui/loganos/data/RestoreInterruptionInstrumentedTest.kt
