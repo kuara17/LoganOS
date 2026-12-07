@@ -2,13 +2,14 @@
 set -euo pipefail
 result=instrumented-evidence
 mkdir -p "$result"
+trap 'status=$?; printf "Setup or validation failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" | tee -a "$result/setup-errors.txt" >&2' ERR
 trap 'adb logcat -d -v threadtime > "$result/logcat.txt" 2>&1 || true' EXIT
 
 adb shell getprop > "$result/device-getprop.txt"
 adb shell getprop ro.build.version.sdk | tr -d '\r' | tee "$result/api.txt"
 grep -Fxq 26 "$result/api.txt"
-emulator -version > "$result/emulator-version.txt" 2>&1
-cp "$ANDROID_AVD_HOME/loganos-ci.avd/config.ini" "$result/avd-config.ini"
+"${ANDROID_HOME}/emulator/emulator" -version > "$result/emulator-version.txt" 2>&1
+cp "${ANDROID_AVD_HOME:-$HOME/.android/avd}/loganos-ci.avd/config.ini" "$result/avd-config.ini"
 cp "$ANDROID_HOME/system-images/android-26/default/x86_64/source.properties" "$result/system-image-source.properties"
 adb shell cat /proc/meminfo > "$result/meminfo.txt"
 adb shell cat /proc/cpuinfo > "$result/cpuinfo.txt"
