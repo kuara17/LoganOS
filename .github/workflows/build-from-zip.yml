@@ -60,6 +60,11 @@ jobs:
             --version-name "$VERSION_NAME" --version-code "$VERSION_CODE" \
             --destination "$RUNNER_TEMP/loganos-source" --report evidence/source-identity.json
           cat evidence/source-identity.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Test workflow gates with synthetic inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/test-workflow-gates.py 2>&1 | tee evidence/workflow-gate-tests.log
       - name: JVM tests, APKs and lint
         shell: bash
         run: |
@@ -108,7 +113,7 @@ jobs:
   instrumented:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -121,14 +126,28 @@ jobs:
         with:
           name: loganos-debug-apks-${{ github.run_id }}-${{ github.run_attempt }}
           path: apks
-      - name: Confirm APK checksums and enable KVM
+      - name: Confirm APK checksums and inspect emulator acceleration
+        id: acceleration
+        shell: bash
         run: |
           set -euo pipefail
           (cd apks && sha256sum --check SHA256SUMS)
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -r /dev/kvm && test -w /dev/kvm
+          mkdir -p instrumented-evidence
+          {
+            id
+            if [[ -c /dev/kvm ]]; then
+              ls -l /dev/kvm
+              sudo chown "$(id -u):$(id -g)" /dev/kvm
+              sudo chmod 0600 /dev/kvm
+            fi
+            if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+              echo 'software=false' >> "$GITHUB_OUTPUT"
+              echo 'KVM is present and accessible.'
+            else
+              echo 'software=true' >> "$GITHUB_OUTPUT"
+              echo '::warning::KVM is unavailable; running explicit software emulation.'
+            fi
+          } | tee instrumented-evidence/acceleration.txt
       - name: Run API ${{ matrix.api }} with the CI-built APKs
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
@@ -139,7 +158,8 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 900
+          disable-linux-hw-accel: ${{ steps.acceleration.outputs.software }}
+          emulator-boot-timeout: 1500
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -memory 4096 -cores 2
           script: bash "$GITHUB_WORKSPACE/.github/scripts/run-zip-instrumentation.sh"
       - name: Upload raw Android evidence
