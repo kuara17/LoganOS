@@ -55,8 +55,22 @@ else
 fi
 printf 'adb shell %s\n' "$command" | tee "$result/adb-command.txt"
 set +e
+if [[ "${RETEST_CAPTURE:-0}" == 1 ]]; then
+  mkdir -p "$result/screenshot"
+  (
+    for i in $(seq -w 1 24); do
+      date -u +%Y-%m-%dT%H:%M:%S.%NZ > "$result/screenshot/$i.utc"
+      adb exec-out screencap -p > "$result/screenshot/$i.png"
+      sleep 0.6
+    done
+  ) &
+  screenshot_pid=$!
+fi
 adb shell "$command" > "$result/instrumentation.txt" 2> "$result/adb-stderr.txt"
 adb_status=$?
+if [[ -n "${screenshot_pid:-}" ]]; then
+  wait "$screenshot_pid" || true
+fi
 python3 .github/scripts/instrumentation-evidence.py "$result"
 parser_status=$?
 set -e
