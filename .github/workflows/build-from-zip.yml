@@ -1,173 +1,119 @@
-name: Android Source Validation
+name: LoganOS API 26 same-APK diagnostic replay
 
 on:
   workflow_dispatch:
-    inputs:
-      source_zip:
-        description: Repository-relative source ZIP
-        required: true
-        type: string
-      expected_sha256:
-        description: Approved source ZIP SHA-256
-        required: true
-        type: string
-      expected_version_name:
-        description: Approved versionName
-        required: true
-        type: string
-      expected_version_code:
-        description: Approved versionCode
-        required: true
-        type: string
-      manifest_file:
-        description: Repository-relative external source manifest
-        required: true
-        type: string
 
 permissions:
   contents: read
-
-concurrency:
-  group: loganos-zip-ci-${{ github.ref }}
-  cancel-in-progress: false
-
-env:
-  SOURCE_ZIP: ${{ inputs.source_zip }}
-  EXPECTED_SHA: ${{ inputs.expected_sha256 }}
-  VERSION_NAME: ${{ inputs.expected_version_name }}
-  VERSION_CODE: ${{ inputs.expected_version_code }}
-  MANIFEST_FILE: ${{ inputs.manifest_file }}
-  ANDROID_TOOLS: /usr/local/lib/android/sdk/build-tools/35.0.0
+  actions: read
 
 jobs:
-  build:
+  target:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Verify source identity, CRC and external manifest
-        run: |
-          set -euo pipefail
-          mkdir -p evidence
-          python3 .github/scripts/validate-source-zip.py \
-            --source-zip "$SOURCE_ZIP" --manifest-file "$MANIFEST_FILE" --expected-sha256 "$EXPECTED_SHA" \
-            --version-name "$VERSION_NAME" --version-code "$VERSION_CODE" \
-            --destination "$RUNNER_TEMP/loganos-source" --report evidence/source-identity.json
-          cat evidence/source-identity.json >> "$GITHUB_STEP_SUMMARY"
-      - name: Test workflow gates with synthetic inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .github/scripts/test-workflow-gates.py 2>&1 | tee evidence/workflow-gate-tests.log
-      - name: JVM tests, APKs and lint
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP/loganos-source/PROJECT"
-          ./gradlew --no-daemon --stacktrace --continue :app:testDebugUnitTest :app:assembleDebug \
-            :app:assembleDebugAndroidTest :app:lintDebug :app:lintRelease 2>&1 | tee "$GITHUB_WORKSPACE/evidence/gradle.log"
-      - name: Validate JVM XML and APK identity
-        shell: bash
-        run: |
-          set -euo pipefail
-          build="$RUNNER_TEMP/loganos-source/PROJECT/app/build"
-          python3 .github/scripts/validate_connected_reports.py "$build/test-results/testDebugUnitTest" \
-            --label JVM 2>&1 | tee evidence/jvm-counts.txt
-          for variant in debug release; do test -s "$build/reports/lint-results-$variant.xml"; done
-          mkdir -p evidence/apks
-          cp "$build/outputs/apk/debug/app-debug.apk" "$build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" evidence/apks/
-          "$ANDROID_TOOLS/aapt2" dump badging evidence/apks/app-debug.apk > evidence/debug.badging.txt
-          "$ANDROID_TOOLS/aapt2" dump badging evidence/apks/app-debug-androidTest.apk > evidence/android-test.badging.txt
-          grep -Fq "package: name='com.dcui.loganos.debug' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" evidence/debug.badging.txt
-          grep -Fq "minSdkVersion:'26'" evidence/debug.badging.txt || grep -Fq "sdkVersion:'26'" evidence/debug.badging.txt
-          grep -Fq "targetSdkVersion:'35'" evidence/debug.badging.txt
-          grep -Fq "package: name='com.dcui.loganos.debug.test'" evidence/android-test.badging.txt
-          "$ANDROID_TOOLS/aapt2" dump xmltree --file AndroidManifest.xml evidence/apks/app-debug-androidTest.apk > evidence/android-test.manifest.txt
-          grep -F 'android:targetPackage' evidence/android-test.manifest.txt | grep -Fq '"com.dcui.loganos.debug"'
-          (cd evidence/apks && sha256sum *.apk > SHA256SUMS)
-      - name: Upload validated APKs
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: loganos-debug-apks-${{ github.run_id }}-${{ github.run_attempt }}
-          path: evidence/apks/
-          if-no-files-found: error
-      - name: Upload build evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: loganos-zip-build-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            evidence/*.json
-            evidence/*.log
-            evidence/*.txt
-            ${{ runner.temp }}/loganos-source/PROJECT/app/build/test-results/testDebugUnitTest/
-            ${{ runner.temp }}/loganos-source/PROJECT/app/build/reports/lint-results-*
-          if-no-files-found: warn
-
-  instrumented:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 32
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 35]
+        attempt: [1, 2, 3, 4, 5]
+    env:
+      LOGANOS_CI_API: '26'
+      RETEST_SCOPE: target
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: loganos-debug-apks-${{ github.run_id }}-${{ github.run_attempt }}
+          name: loganos-debug-apks-47819431719-1
+          run-id: 47819431719
+          github-token: ${{ github.token }}
           path: apks
-      - name: Confirm APK checksums and inspect emulator acceleration
+      - name: Verify pinned APKs and runner access to KVM
         id: acceleration
         shell: bash
         run: |
           set -euo pipefail
-          (cd apks && sha256sum --check SHA256SUMS)
           mkdir -p instrumented-evidence
-          {
-            id
-            if [[ -c /dev/kvm ]]; then
-              ls -l /dev/kvm
-              sudo chown "$(id -u):$(id -g)" /dev/kvm
-              sudo chmod 0600 /dev/kvm
-            fi
-            if [[ -r /dev/kvm && -w /dev/kvm ]]; then
-              echo 'software=false' >> "$GITHUB_OUTPUT"
-              echo 'KVM is present and accessible.'
-            else
-              echo 'software=true' >> "$GITHUB_OUTPUT"
-              echo '::warning::KVM is unavailable; running explicit software emulation.'
-            fi
-          } | tee instrumented-evidence/acceleration.txt
-      - name: Run API ${{ matrix.api }} with the CI-built APKs
+          (cd apks && printf '%s\n' 'e4b6eeb3baad76ccb7eaf428d3ec6cf7062a24338d2c230c58f1601746b4d2f6  app-debug.apk' '180f5a2971cd343b08226afb2fbd43309578ed25a321ea56567d43e4768764eb  app-debug-androidTest.apk' | sha256sum --check) | tee instrumented-evidence/input-sha256.txt
+          [[ -c /dev/kvm ]]
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          sudo chmod 0600 /dev/kvm
+          [[ -r /dev/kvm && -w /dev/kvm ]]
+      - name: Replay the original CI APK pair on a pristine Linux AVD
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        env:
-          LOGANOS_CI_API: ${{ matrix.api }}
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 26
           target: default
           arch: x86_64
           avd-name: loganos-ci
           enable-hw-keyboard: true
           pre-emulator-launch-script: python3 .github/scripts/ci-emulator-profile.py
           disable-animations: true
-          disable-linux-hw-accel: ${{ steps.acceleration.outputs.software }}
+          disable-linux-hw-accel: false
           emulator-boot-timeout: 1500
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -cores 2
-          script: bash "$GITHUB_WORKSPACE/.github/scripts/run-zip-instrumentation.sh"
-      - name: Upload raw Android evidence
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/api26-replay-evidence.sh"
+      - name: Upload the original runner output and evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: loganos-api-${{ matrix.api }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: api26-target-${{ matrix.attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: instrumented-evidence/
-          if-no-files-found: warn
+          if-no-files-found: error
+          retention-days: 5
+
+  full:
+    needs: target
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2]
+    env:
+      LOGANOS_CI_API: '26'
+      RETEST_SCOPE: full
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: loganos-debug-apks-47819431719-1
+          run-id: 47819431719
+          github-token: ${{ github.token }}
+          path: apks
+      - name: Verify pinned APKs and runner access to KVM
+        id: acceleration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p instrumented-evidence
+          (cd apks && printf '%s\n' 'e4b6eeb3baad76ccb7eaf428d3ec6cf7062a24338d2c230c58f1601746b4d2f6  app-debug.apk' '180f5a2971cd343b08226afb2fbd43309578ed25a321ea56567d43e4768764eb  app-debug-androidTest.apk' | sha256sum --check) | tee instrumented-evidence/input-sha256.txt
+          [[ -c /dev/kvm ]]
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          sudo chmod 0600 /dev/kvm
+          [[ -r /dev/kvm && -w /dev/kvm ]]
+      - name: Replay the original CI APK pair on a pristine Linux AVD
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          avd-name: loganos-ci
+          enable-hw-keyboard: true
+          pre-emulator-launch-script: python3 .github/scripts/ci-emulator-profile.py
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 1500
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect -cores 2
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/api26-replay-evidence.sh"
+      - name: Upload the original runner output and evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: api26-full-${{ matrix.attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: instrumented-evidence/
+          if-no-files-found: error
+          retention-days: 5

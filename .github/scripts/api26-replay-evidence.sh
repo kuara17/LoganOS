@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+result=instrumented-evidence
+mkdir -p "$result"
+trap 'adb logcat -d -v threadtime > "$result/logcat.txt" 2>&1 || true' EXIT
+
+adb shell getprop > "$result/device-getprop.txt"
+adb shell getprop ro.build.version.sdk | tr -d '\r' | tee "$result/api.txt"
+grep -Fxq 26 "$result/api.txt"
+emulator -version > "$result/emulator-version.txt" 2>&1
+cp "$ANDROID_AVD_HOME/loganos-ci.avd/config.ini" "$result/avd-config.ini"
+cp "$ANDROID_HOME/system-images/android-26/default/x86_64/source.properties" "$result/system-image-source.properties"
+adb shell cat /proc/meminfo > "$result/meminfo.txt"
+adb shell cat /proc/cpuinfo > "$result/cpuinfo.txt"
+adb shell ime list -s > "$result/ime.txt"
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
+adb shell settings put secure show_ime_with_hard_keyboard 1
+{
+  adb shell wm size
+  adb shell wm density
+  adb shell settings get secure show_ime_with_hard_keyboard
+} | tee "$result/display-profile.txt"
+grep -Fq '1080x1920' "$result/display-profile.txt"
+grep -Fq '420' "$result/display-profile.txt"
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell mkdir -p /sdcard/Download
+adb install -t apks/app-debug.apk | tee "$result/install-app.txt"
+adb install -t apks/app-debug-androidTest.apk | tee "$result/install-test.txt"
+for package in com.dcui.loganos.debug com.dcui.loganos.debug.test; do
+  path="$(adb shell pm path "$package" | tr -d '\r')"
+  [[ "$path" == package:*/base.apk ]]
+  value="$(adb shell sha256sum "${path#package:}" | cut -d ' ' -f 1)"
+  printf '%s  %s\n' "$value" "$package" >> "$result/installed-sha256.txt"
+done
+grep -Fxq 'e4b6eeb3baad76ccb7eaf428d3ec6cf7062a24338d2c230c58f1601746b4d2f6  com.dcui.loganos.debug' "$result/installed-sha256.txt"
+grep -Fxq '180f5a2971cd343b08226afb2fbd43309578ed25a321ea56567d43e4768764eb  com.dcui.loganos.debug.test' "$result/installed-sha256.txt"
+adb shell pm grant com.dcui.loganos.debug android.permission.ACCESS_FINE_LOCATION
+
+runner=com.dcui.loganos.debug.test/androidx.test.runner.AndroidJUnitRunner
+test='com.dcui.loganos.ui.screens.MaintenanceServiceScreenTest#pastVisitKeepsDraftAndRequiresFreshManualDeclarationsAfterRecreation'
+if [[ "$RETEST_SCOPE" == target ]]; then
+  command="am instrument -w -r -e class '$test' $runner"
+else
+  [[ "$RETEST_SCOPE" == full ]]
+  command="am instrument -w -r $runner"
+fi
+printf 'adb shell %s\n' "$command" | tee "$result/adb-command.txt"
+set +e
+adb shell "$command" > "$result/instrumentation.txt" 2> "$result/adb-stderr.txt"
+adb_status=$?
+python3 .github/scripts/instrumentation-evidence.py "$result"
+parser_status=$?
+set -e
+{
+  printf 'ADB_EXIT_CODE=%s\nXML_PARSER_EXIT_CODE=%s\n' "$adb_status" "$parser_status"
+  grep '^INSTRUMENTATION_CODE:' "$result/instrumentation.txt" || true
+} | tee "$result/exit-codes.txt"
+[[ "$adb_status" == 0 && "$parser_status" == 0 ]]
