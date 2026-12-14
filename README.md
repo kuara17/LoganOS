@@ -1,74 +1,93 @@
 # LoganOS
 
-**OEM-style Android digital cockpit for Renault & Dacia vehicles.**  
-**Renault ve Dacia araçları için OEM tarzı Android dijital kokpit.**
+**Renault ve Dacia araçları için geliştirilen, OEM çizgisinde Android dijital kokpit projesi.**
 
-LoganOS is an independent Android application project focused on an in-vehicle digital cockpit, OBD-II vehicle data, trip-computer functions and maintenance tracking.
+LoganOS; desteklenen OBD-II araç verilerini, sürüş bilgisayarını, isteğe bağlı bakım takibini ve farklı kokpit görünümlerini tek bir araç içi arayüzde bir araya getirir.
 
-LoganOS; araç içi dijital kokpit, OBD-II araç verileri, sürüş bilgisayarı ve bakım takibi üzerine geliştirilen bağımsız bir Android uygulamasıdır.
+[**En güncel beta APK'yı indir**](https://kuara17.github.io/LoganOS/download.html) · [Sürüm notları](https://github.com/kuara17/LoganOS/releases) · [GitHub deposu](https://github.com/kuara17/LoganOS)
 
-> **Current version / Güncel sürüm:** `v1.0.0-beta.4.22.13`  
-> **Release channel / Sürüm kanalı:** Beta — active development / geliştirme devam ediyor.
+> **Sürüm kanalı:** Beta — geliştirme devam ediyor. İndirme bağlantısı, GitHub'da yayımlanmış en yeni APK'yı (beta yayınları dâhil) otomatik olarak bulur. Eski sürüme sabitlenmiş bir bağlantı kullanılmaz.
 
-## Download / İndir
+## LoganOS görünümü
 
-The latest published beta release includes an Android APK and supporting verification files:
+### PremiumDrive — gündüz
 
-- **[Download latest beta APK](https://github.com/kuara17/LoganOS/releases/download/v1.0.0-beta.4.22.13/LoganOS-v1.0.0-beta.4.22.13-release.apk)**
-- [Release notes and all assets](https://github.com/kuara17/LoganOS/releases/tag/v1.0.0-beta.4.22.13)
-- [All releases](https://github.com/kuara17/LoganOS/releases)
+![LoganOS 4.22.35 PremiumDrive gündüz kokpiti](docs/assets/screenshots/premiumdrive-day.webp)
 
-This is a beta build, not a stable production release. Review the release notes and verify device/vehicle compatibility before installation.
+### PremiumDrive — gece
 
-Bu sürüm beta sürümüdür; kararlı nihai sürüm değildir. Kurulumdan önce sürüm notlarını okuyun ve cihaz/araç uyumluluğunu kontrol edin.
+![LoganOS 4.22.35 PremiumDrive gece kokpiti](docs/assets/screenshots/premiumdrive-night.webp)
 
-## Features / Özellikler
+### Navigasyonlu arayüz örneği
 
-- **Digital cockpit / Dijital kokpit:** Android tabanlı araç içi gösterge ve bilgi arayüzü.
-- **OBD-II data / OBD-II verileri:** Supported live vehicle parameters, depending on ECU, protocol and adapter.
-- **Trip computer / Sürüş bilgisayarı:** Driving and trip information.
-- **Maintenance tracking / Bakım takibi:** Optional maintenance items with configurable distance and time intervals.
-- **Maintenance indicator / Bakım göstergesi:** A cockpit wrench indicator for upcoming or overdue maintenance.
-- **Database migration / Veritabanı:** DB v8 migration designed to preserve existing v7 records.
+![Harita yönlendirmesi ve araç bilgilerini aynı ekranda gösteren navigasyon arayüzü örneği](docs/assets/screenshots/navigation-map-cockpit.webp)
 
-### Maintenance behavior in beta 4.22.13
+*Gündüz ve gece görselleri LoganOS 4.22.35 uygulama önizlemeleridir. DEMO ibaresi görünen ekranlarda örnek veriler kullanılır. Navigasyon görseli, harita ile araç panelini birlikte gösteren ayrı bir arayüz referansıdır; LoganOS içinde çalışan canlı navigasyon entegrasyonu olarak sunulmaz.*
 
-According to the published release notes:
-- Users can choose which maintenance items to track.
-- Distance and time intervals can be edited in Settings.
-- The wrench indicator in Standard and Premium Drive cockpits opens Maintenance and Service.
-- Editing intervals requires a stable live OBD connection and a fresh 0 km/h reading.
-- Recording a service visit requires a fresh stopped OBD reading and park declarations.
+## Özellikler
 
-## Compatibility / Uyumluluk
+- **Dijital kokpit:** Araç içinde kullanılmak üzere tasarlanan, Renault/Dacia çizgisine yakın kokpit arayüzleri.
+- **Farklı kokpit görünümleri:** Classic, DigitalV2, Ghost ve PremiumDrive tasarımları.
+- **OBD-II araç verileri:** ECU, protokol ve adaptörün desteklediği canlı araç parametreleri.
+- **Sürüş bilgisayarı:** Sürüş ve yolculuk bilgilerinin takibi.
+- **Bakım ve servis:** Kullanıcının etkinleştirip devre dışı bırakabildiği bakım kalemleri, düzenlenebilir kilometre/zaman aralıkları ve servis geçmişi.
+- **Ayrı navigasyon ekranı:** Navigasyon gerektiğinde açılır; ana kokpit alanını sürekli haritayla doldurmaz.
 
-Actual functionality depends on:
-- Android version and device hardware;
-- vehicle model, engine and ECU;
-- supported OBD-II protocol and adapter;
-- the live data/PIDs supported by the vehicle and application.
+## Navigasyon yaklaşımı
 
-LoganOS development has included testing with Renault/Dacia-oriented vehicle configurations, but this does not guarantee compatibility with every Renault or Dacia model. Check release notes and test your specific configuration.
+Navigasyon gerektiğinde ayrı bir görünümde açılacak şekilde konumlandırılır; ana kokpit sürekli haritayla kaplanmaz. Yukarıdaki navigasyon görseli, harita yönlendirmesi ile araç bilgilerini aynı ekranda sunan bir arayüz örneğidir. Bu görsel, LoganOS içinde çalışan belirli bir harita sağlayıcısı veya canlı rota entegrasyonu olduğu iddiasını taşımaz. Gerçek navigasyon davranışı seçilen kaynak ve cihaz izinlerine bağlıdır.
 
-## Source code / Kaynak kod
+## Uyumluluk
 
-The repository includes the current source archive:
+- **Android:** Minimum Android 8.0 (API 26).
+- **Araç:** Renault ve Dacia modelleri hedeflenir. Her model, motor, ECU veya donanımda aynı verilerin destekleneceği garanti edilmez.
+- **OBD-II:** Canlı veri kapsamı aracın ECU'suna, protokolüne ve kullanılan OBD adaptörüne göre değişir.
+- **Cihaz:** Telefonlarda ve Android araç multimedya ünitelerinde kullanım hedeflenir; performans donanıma göre değişebilir.
 
-- `LoganOS_4.22.13_BAKIM_SERVIS_KAYNAK.zip`
+Güncel ve tam kaynak paketi, deponun ana dalında sürüm numarasıyla adlandırılmış ZIP dosyası olarak bulunur. [Depo dosyalarını görüntüle](https://github.com/kuara17/LoganOS/tree/main).
 
-[Browse the repository](https://github.com/kuara17/LoganOS) · [View source archive](https://github.com/kuara17/LoganOS/blob/main/LoganOS_4.22.13_BAKIM_SERVIS_KAYNAK.zip)
+## Güvenlik ve beta durumu
 
-## Safety / Güvenlik
+- Aracı kullanırken ekrana bakmayın ve uygulamayı yönetmeyin; dikkatinizi yoldan ayırmayın.
+- OBD-II değerleri bilgilendirme amaçlıdır; profesyonel arıza tespitinin veya fiziksel kontrolün yerine geçmez.
+- Beta yazılım hatalar içerebilir. Uygulamayı güvenlik açısından kritik araç sistemleri için tek bilgi kaynağı olarak kullanmayın.
+- Yalnızca üreticisinin talimatlarına uygun OBD adaptörleri kullanın.
 
-- Keep your attention on the road. Do not operate the application or read the screen while driving.
-- OBD-II readings are informational and are not a substitute for professional diagnosis.
-- Use diagnostic adapters according to their manufacturer's instructions.
-- Beta software may contain defects; do not rely on it as the sole source for safety-critical vehicle information.
+## English
 
-## Project website / Proje sitesi
+**An OEM-inspired Android digital cockpit project for Renault and Dacia vehicles.**
 
-[LoganOS project website](https://kuara17.github.io/LoganOS/) — the site will become available after GitHub Pages is enabled for the `docs/` folder on the `main` branch.
+LoganOS brings supported OBD-II vehicle data, trip-computer functions, optional maintenance tracking and multiple cockpit layouts into an in-car interface.
 
-## Search terms
+[**Download the latest beta APK**](https://kuara17.github.io/LoganOS/download.html) · [Release notes](https://github.com/kuara17/LoganOS/releases) · [GitHub repository](https://github.com/kuara17/LoganOS)
 
-LoganOS, Renault, Dacia, Dacia Logan, Android digital cockpit, OEM digital cockpit, OBD2, OBD-II, trip computer, vehicle dashboard, car maintenance, araç içi multimedya, sürüş bilgisayarı, araç bakım takibi.
+> **Release channel:** Beta — active development. The download link automatically resolves the newest published APK, including prereleases; it is not pinned to an older version.
+
+### Features
+
+- **Digital cockpit:** In-vehicle interface inspired by Renault/Dacia design language.
+- **Multiple cockpit layouts:** Classic, DigitalV2, Ghost and PremiumDrive.
+- **OBD-II vehicle data:** Live parameters supported by the vehicle ECU, protocol and adapter.
+- **Trip computer:** Driving and journey information.
+- **Maintenance and service:** Optional maintenance items, editable distance/time intervals and service history.
+- **Separate navigation view:** Open navigation when needed without permanently occupying the main cockpit.
+
+### Navigation approach
+
+Navigation is intended to open in a separate view without permanently occupying the main cockpit. The navigation image above is an interface reference showing route guidance alongside vehicle information; it does not claim that a specific live map-provider integration is currently running inside LoganOS. Actual navigation behavior depends on the selected source and device permissions.
+
+### Compatibility
+
+- **Android:** Minimum Android 8.0 (API 26).
+- **Vehicles:** Renault and Dacia models are the primary target. Identical data support is not guaranteed across all models, engines, ECUs or hardware.
+- **OBD-II:** Live-data availability depends on the vehicle ECU, protocol and adapter.
+- **Devices:** Designed for phones and Android in-car head units; performance varies by hardware.
+
+The current complete source archive is versioned in the repository's main branch. [Browse repository files](https://github.com/kuara17/LoganOS/tree/main).
+
+### Safety and beta status
+
+- Never operate the app or inspect the screen while driving.
+- OBD-II readings are informational and do not replace professional diagnosis or physical inspection.
+- Beta software may contain defects. Do not rely on it as the sole source of safety-critical vehicle information.
+- Use OBD adapters according to their manufacturer's instructions.
