@@ -8,26 +8,38 @@ LoganOS; desteklenen OBD-II araç verilerini, sürüş bilgisayarını, isteğe 
 
 > **Sürüm kanalı:** Beta — geliştirme devam ediyor. İndirme bağlantısı, GitHub'da yayımlanmış en yeni APK'yı (beta yayınları dâhil) otomatik olarak bulur. Eski sürüme sabitlenmiş bir bağlantı kullanılmaz.
 
-## LoganOS görünümü
+## LoganOS görünümü — 4.22.37
 
-### PremiumDrive — gündüz
+Ekran görüntüleri 1280×720 çözünürlükte LoganOS uygulamasından alınmıştır. DEMO ibaresi simülasyon verilerini belirtir.
 
-![LoganOS 4.22.35 PremiumDrive gündüz kokpiti](docs/assets/screenshots/premiumdrive-day.webp)
+### Premium Drive
 
-### PremiumDrive — gece
+![Premium Drive — Perspektif yol ve sürüş bilgileri](docs/assets/screenshots/premium-drive-demo.png)
 
-![LoganOS 4.22.35 PremiumDrive gece kokpiti](docs/assets/screenshots/premiumdrive-night.webp)
+### Dijital Modern Hareketli
 
-### Navigasyonlu arayüz örneği
+![Dijital Modern Hareketli — Hız, hareketli yol ve telemetri](docs/assets/screenshots/digital-modern-demo.png)
 
-![Harita yönlendirmesi ve araç bilgilerini aynı ekranda gösteren navigasyon arayüzü örneği](docs/assets/screenshots/navigation-map-cockpit.webp)
+### Klasik Gösterge
 
-*Gündüz ve gece görselleri LoganOS 4.22.35 uygulama önizlemeleridir. DEMO ibaresi görünen ekranlarda örnek veriler kullanılır. Navigasyon görseli, harita ile araç panelini birlikte gösteren ayrı bir arayüz referansıdır; LoganOS içinde çalışan canlı navigasyon entegrasyonu olarak sunulmaz.*
+![Klasik Gösterge — Sol hız, merkez yol ve sağ devir göstergesi](docs/assets/screenshots/classic-demo.png)
+
+### Sürüş Merkezi
+
+![Sürüş Merkezi — Aktif DEMO sürüş özeti](docs/assets/screenshots/trip-demo.png)
+
+### Teknik Veriler
+
+![Teknik Veriler — DEMO teknik değerler](docs/assets/screenshots/technical-demo.png)
+
+### Navigasyon
+
+![Navigasyon — Yerel DEMO harita ve araç bilgileri](docs/assets/screenshots/navigation-demo.png)
 
 ## Özellikler
 
 - **Dijital kokpit:** Araç içinde kullanılmak üzere tasarlanan, Renault/Dacia çizgisine yakın kokpit arayüzleri.
-- **Farklı kokpit görünümleri:** Classic, DigitalV2, Ghost ve PremiumDrive tasarımları.
+- **Farklı kokpit görünümleri:** Klasik Gösterge, Dijital Standart Hareketli, Dijital Modern Hareketli ve Premium Drive.
 - **OBD-II araç verileri:** ECU, protokol ve adaptörün desteklediği canlı araç parametreleri.
 - **Sürüş bilgisayarı:** Sürüş ve yolculuk bilgilerinin takibi.
 - **Bakım ve servis:** Kullanıcının etkinleştirip devre dışı bırakabildiği bakım kalemleri, düzenlenebilir kilometre/zaman aralıkları ve servis geçmişi.
@@ -35,7 +47,7 @@ LoganOS; desteklenen OBD-II araç verilerini, sürüş bilgisayarını, isteğe 
 
 ## Navigasyon yaklaşımı
 
-Navigasyon gerektiğinde ayrı bir görünümde açılacak şekilde konumlandırılır; ana kokpit sürekli haritayla kaplanmaz. Yukarıdaki navigasyon görseli, harita yönlendirmesi ile araç bilgilerini aynı ekranda sunan bir arayüz örneğidir. Bu görsel, LoganOS içinde çalışan belirli bir harita sağlayıcısı veya canlı rota entegrasyonu olduğu iddiasını taşımaz. Gerçek navigasyon davranışı seçilen kaynak ve cihaz izinlerine bağlıdır.
+Navigasyon gerektiğinde ayrı bir görünümde açılacak şekilde konumlandırılır; ana kokpit sürekli haritayla kaplanmaz. Premium Drive ayarlarından araç sahnesi ve müzik odaklı iki navigasyon yerleşimi seçilebilir. Yerel DEMO harita, örnek sokak ve rota çizgisi ile gösterilir. Gerçek navigasyon davranışı seçilen kaynak ve cihaz izinlerine bağlıdır.
 
 ## Uyumluluk
 
@@ -44,7 +56,7 @@ Navigasyon gerektiğinde ayrı bir görünümde açılacak şekilde konumlandır
 - **OBD-II:** Canlı veri kapsamı aracın ECU'suna, protokolüne ve kullanılan OBD adaptörüne göre değişir.
 - **Cihaz:** Telefonlarda ve Android araç multimedya ünitelerinde kullanım hedeflenir; performans donanıma göre değişebilir.
 
-Güncel ve tam kaynak paketi, deponun ana dalında sürüm numarasıyla adlandırılmış ZIP dosyası olarak bulunur. [Depo dosyalarını görüntüle](https://github.com/kuara17/LoganOS/tree/main).
+[LoganOS 4.22.37 tam kaynak ZIP](LoganOS_4.22.37_KAYNAK.zip) ana dalda bulunur. [Depo dosyalarını görüntüle](https://github.com/kuara17/LoganOS/tree/main).
 
 ## Güvenlik ve beta durumu
 
@@ -66,7 +78,7 @@ LoganOS brings supported OBD-II vehicle data, trip-computer functions, optional 
 ### Features
 
 - **Digital cockpit:** In-vehicle interface inspired by Renault/Dacia design language.
-- **Multiple cockpit layouts:** Classic, DigitalV2, Ghost and PremiumDrive.
+- **Multiple cockpit layouts:** Classic Cluster, Standard Digital Motion, Modern Digital Motion and Premium Drive.
 - **OBD-II vehicle data:** Live parameters supported by the vehicle ECU, protocol and adapter.
 - **Trip computer:** Driving and journey information.
 - **Maintenance and service:** Optional maintenance items, editable distance/time intervals and service history.
@@ -74,7 +86,7 @@ LoganOS brings supported OBD-II vehicle data, trip-computer functions, optional 
 
 ### Navigation approach
 
-Navigation is intended to open in a separate view without permanently occupying the main cockpit. The navigation image above is an interface reference showing route guidance alongside vehicle information; it does not claim that a specific live map-provider integration is currently running inside LoganOS. Actual navigation behavior depends on the selected source and device permissions.
+Navigation is intended to open in a separate view without permanently occupying the main cockpit. Premium Drive offers two selectable navigation layouts, focused on either the vehicle scene or music. The local DEMO map uses illustrative streets and route guidance. Actual navigation behavior depends on the selected source and device permissions.
 
 ### Compatibility
 
@@ -83,7 +95,7 @@ Navigation is intended to open in a separate view without permanently occupying 
 - **OBD-II:** Live-data availability depends on the vehicle ECU, protocol and adapter.
 - **Devices:** Designed for phones and Android in-car head units; performance varies by hardware.
 
-The current complete source archive is versioned in the repository's main branch. [Browse repository files](https://github.com/kuara17/LoganOS/tree/main).
+The [LoganOS 4.22.37 complete source ZIP](LoganOS_4.22.37_KAYNAK.zip) is available on the main branch. [Browse repository files](https://github.com/kuara17/LoganOS/tree/main).
 
 ### Safety and beta status
 
