@@ -56,7 +56,7 @@ Navigasyon gerektiğinde ayrı bir görünümde açılacak şekilde konumlandır
 - **OBD-II:** Canlı veri kapsamı aracın ECU'suna, protokolüne ve kullanılan OBD adaptörüne göre değişir.
 - **Cihaz:** Telefonlarda ve Android araç multimedya ünitelerinde kullanım hedeflenir; performans donanıma göre değişebilir.
 
-[LoganOS 4.22.37 tam kaynak ZIP](LoganOS_4.22.37_KAYNAK.zip) ana dalda bulunur. [Depo dosyalarını görüntüle](https://github.com/kuara17/LoganOS/tree/main).
+[LoganOS 4.22.38 tam kaynak ZIP](LoganOS_4.22.38_KAYNAK.zip) ana dalda bulunur. [Depo dosyalarını görüntüle](https://github.com/kuara17/LoganOS/tree/main).
 
 ## Güvenlik ve beta durumu
 
@@ -95,7 +95,7 @@ Navigation is intended to open in a separate view without permanently occupying 
 - **OBD-II:** Live-data availability depends on the vehicle ECU, protocol and adapter.
 - **Devices:** Designed for phones and Android in-car head units; performance varies by hardware.
 
-The [LoganOS 4.22.37 complete source ZIP](LoganOS_4.22.37_KAYNAK.zip) is available on the main branch. [Browse repository files](https://github.com/kuara17/LoganOS/tree/main).
+The [LoganOS 4.22.38 complete source ZIP](LoganOS_4.22.38_KAYNAK.zip) is available on the main branch. [Browse repository files](https://github.com/kuara17/LoganOS/tree/main).
 
 ### Safety and beta status
 
